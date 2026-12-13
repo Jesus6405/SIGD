@@ -1,0 +1,28 @@
+# Configuración local con credenciales (usar config/config.example.php como plantilla)
+config/config.local.php
+
+# Variables de entorno
+.env
+.env.*
+
+# Logs y temporales
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Respaldos / volcados de base de datos (el esquema oficial es gestion_deportiva_db.sql)
+*.sql.gz
+dump*.sql
+backup*.sql
+
+# Dependencias (por si se agregan en el futuro)
+/vendor/
+/node_modules/
+
+# Archivos de sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

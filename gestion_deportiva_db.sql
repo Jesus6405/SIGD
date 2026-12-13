@@ -1,0 +1,392 @@
+-- Base de Datos: Sistema Integrado de Gestión Deportiva
+-- Autor: Jesús Alfonso Guerrero García
+-- Motor: MySQL
+
+CREATE DATABASE IF NOT EXISTS gestion_deportiva_db
+CHARACTER SET utf8mb4 
+COLLATE utf8mb4_unicode_ci;
+
+USE gestion_deportiva_db;
+
+-- Usuarios y Roles
+
+-- Roles para usuarios del sistema
+CREATE TABLE roles_usuario (
+    id_rol_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,          -- Ej: Administrador, Entrenador, Asistente
+    descripcion VARCHAR(150) NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Tablas de parámetros y catálogos
+
+-- Catálogo de monedas soportadas para pagos
+CREATE TABLE monedas (
+    id_moneda INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(5) NOT NULL UNIQUE,           -- Ej: USD, VES
+    nombre VARCHAR(30) NOT NULL,                 -- Ej: Dólar Estadounidense, Bolívar Digital
+    simbolo VARCHAR(5) NOT NULL,                 -- Ej: $, Bs.
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Catálogo de conceptos de pago
+CREATE TABLE conceptos_pago (
+    id_concepto_pago INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,          -- Ej: Mensualidad, Uniforme, Seguro Médico
+    descripcion VARCHAR(150) NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Catálogo de métodos o medios de pago
+CREATE TABLE metodos_pago (
+    id_metodo_pago INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,          -- Ej: Efectivo, Transferencia, Pago Móvil, Zelle
+    descripcion VARCHAR(150) NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Catálogo de estados de los jugadores
+CREATE TABLE estados_jugador (
+    id_estado_jugador INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(30) NOT NULL UNIQUE,          -- Ej: Activo, Inactivo, Lesionado, Suspendido
+    descripcion VARCHAR(150) NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Catálogo de roles para el cuerpo técnico en cada categoría
+CREATE TABLE roles_entrenador (
+    id_rol_entrenador INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,          -- Ej: Director Técnico Principal, Asistente Técnico, Preparador Físico
+    descripcion VARCHAR(150) NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Tablas principales de gestión deportiva
+
+-- Categorías deportivas del club
+CREATE TABLE categorias (
+    id_categoria INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(30) NOT NULL UNIQUE,
+    edad_min TINYINT NOT NULL,
+    edad_max TINYINT NOT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Personal técnico / entrenadores contratados
+CREATE TABLE entrenadores (
+    id_entrenador INT AUTO_INCREMENT PRIMARY KEY,
+    nacionalidad ENUM('V', 'E') NOT NULL DEFAULT 'V', -- V: Venezolano, E: Extranjero
+    dni VARCHAR(10) NOT NULL,                    -- Solo dígitos, sin puntos ni prefijo. Ej: 20123456
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    fecha_contratacion DATE NOT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT uq_entrenador_dni UNIQUE (nacionalidad, dni)
+);
+
+-- Cuentas de usuario para acceso al sistema
+CREATE TABLE usuarios (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    id_rol_usuario INT NOT NULL,
+    id_entrenador INT NULL UNIQUE,               -- Vinculación opcional 1:1 con un entrenador
+    usuario VARCHAR(50) NOT NULL UNIQUE,
+    clave VARCHAR(255) NOT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT fk_usuario_rol FOREIGN KEY (id_rol_usuario) 
+        REFERENCES roles_usuario(id_rol_usuario) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_usuario_entrenador FOREIGN KEY (id_entrenador) 
+        REFERENCES entrenadores(id_entrenador) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- Teléfonos de entrenadores (1:N)
+CREATE TABLE telefonos_entrenador (
+    id_telefono_entrenador INT AUTO_INCREMENT PRIMARY KEY,
+    id_entrenador INT NOT NULL,
+    codigo_area CHAR(4) NOT NULL,                -- Ej: 0414, 0424, 0212
+    numero CHAR(7) NOT NULL,                     -- Solo dígitos. Ej: 1234567
+    tipo VARCHAR(30) NULL,                      -- Ej: Móvil, Personal, Emergencia
+    es_principal BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT fk_telent_entrenador FOREIGN KEY (id_entrenador) 
+        REFERENCES entrenadores(id_entrenador) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Correos electrónicos de entrenadores (1:N)
+CREATE TABLE emails_entrenador (
+    id_email_entrenador INT AUTO_INCREMENT PRIMARY KEY,
+    id_entrenador INT NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    tipo VARCHAR(30) NULL,                      -- Ej: Personal, Institucional, Alternativo
+    es_principal BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT fk_eml_entrenador FOREIGN KEY (id_entrenador) 
+        REFERENCES entrenadores(id_entrenador) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Asignación de entrenadores a categorías con su respectivo rol (N:M parametrizada)
+CREATE TABLE categoria_entrenador (
+    id_categoria INT NOT NULL,
+    id_entrenador INT NOT NULL,
+    id_rol_entrenador INT NOT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (id_categoria, id_entrenador, id_rol_entrenador),
+    CONSTRAINT fk_catent_categoria FOREIGN KEY (id_categoria) 
+        REFERENCES categorias(id_categoria) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_catent_entrenador FOREIGN KEY (id_entrenador) 
+        REFERENCES entrenadores(id_entrenador) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_catent_rol FOREIGN KEY (id_rol_entrenador) 
+        REFERENCES roles_entrenador(id_rol_entrenador) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- Representantes legales o tutores
+CREATE TABLE representantes (
+    id_representante INT AUTO_INCREMENT PRIMARY KEY,
+    nacionalidad ENUM('V', 'E') NOT NULL DEFAULT 'V', -- V: Venezolano, E: Extranjero
+    dni VARCHAR(10) NOT NULL,                    -- Solo dígitos, sin puntos ni prefijo. Ej: 20123456
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    direccion VARCHAR(255) NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT uq_representante_dni UNIQUE (nacionalidad, dni)
+);
+
+-- Teléfonos de representantes (1:N)
+CREATE TABLE telefonos_representante (
+    id_telefono_representante INT AUTO_INCREMENT PRIMARY KEY,
+    id_representante INT NOT NULL,
+    codigo_area CHAR(4) NOT NULL,                -- Ej: 0414, 0424, 0212
+    numero CHAR(7) NOT NULL,                     -- Solo dígitos. Ej: 1234567
+    tipo VARCHAR(30) NULL,                      -- Ej: Móvil, Habitación, Trabajo, Emergencia
+    es_principal BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT fk_telrep_representante FOREIGN KEY (id_representante) 
+        REFERENCES representantes(id_representante) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Correos electrónicos de representantes (1:N)
+CREATE TABLE emails_representante (
+    id_email_representante INT AUTO_INCREMENT PRIMARY KEY,
+    id_representante INT NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    tipo VARCHAR(30) NULL,                      -- Ej: Personal, Trabajo, Alternativo
+    es_principal BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT fk_eml_representante FOREIGN KEY (id_representante) 
+        REFERENCES representantes(id_representante) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Jugadores inscritos en el club
+CREATE TABLE jugadores (
+    id_jugador INT AUTO_INCREMENT PRIMARY KEY,
+    id_representante INT NOT NULL,
+    id_categoria INT NOT NULL,
+    id_estado_jugador INT NOT NULL,
+    nacionalidad ENUM('V', 'E') NULL,            -- NULL si el jugador aún no posee cédula
+    dni VARCHAR(10) NULL,                        -- Solo dígitos, sin puntos ni prefijo
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    fecha_nacimiento DATE NOT NULL,
+    fecha_ingreso DATE NOT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT uq_jugador_dni UNIQUE (nacionalidad, dni),
+    CONSTRAINT fk_jugador_representante FOREIGN KEY (id_representante) 
+        REFERENCES representantes(id_representante) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_jugador_categoria FOREIGN KEY (id_categoria) 
+        REFERENCES categorias(id_categoria) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_jugador_estado FOREIGN KEY (id_estado_jugador) 
+        REFERENCES estados_jugador(id_estado_jugador) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- Inventario de material deportivo y estado de conservación
+CREATE TABLE material_deportivo (
+    id_material INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    descripcion VARCHAR(150) NULL,
+    cantidad_buen_estado INT NOT NULL DEFAULT 0,
+    cantidad_reemplazar INT NOT NULL DEFAULT 0,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Registro de pagos, mensualidades y cuotas multimoneda
+CREATE TABLE pagos (
+    id_pago INT AUTO_INCREMENT PRIMARY KEY,
+    id_jugador INT NOT NULL,
+    id_concepto_pago INT NOT NULL,
+    id_moneda INT NOT NULL,
+    id_metodo_pago INT NOT NULL,
+    monto DECIMAL(10, 2) NOT NULL,
+    tasa_cambio DECIMAL(10, 4) NULL,
+    numero_cuota TINYINT NOT NULL DEFAULT 1,
+    total_cuotas TINYINT NOT NULL DEFAULT 1,
+    referencia VARCHAR(50) NULL,
+    fecha_pago DATETIME DEFAULT CURRENT_TIMESTAMP,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    CONSTRAINT fk_pago_jugador FOREIGN KEY (id_jugador) 
+        REFERENCES jugadores(id_jugador) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_pago_concepto FOREIGN KEY (id_concepto_pago) 
+        REFERENCES conceptos_pago(id_concepto_pago) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_pago_moneda FOREIGN KEY (id_moneda) 
+        REFERENCES monedas(id_moneda) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_pago_metodo FOREIGN KEY (id_metodo_pago) 
+        REFERENCES metodos_pago(id_metodo_pago) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- Tablas de logs
+
+-- Logs de accesos y sesiones de usuario (Login / Logout / Intentos fallidos)
+CREATE TABLE logs_acceso (
+    id_log_acceso BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT NULL,                         -- NULL si el intento falló con usuario inexistente
+    usuario_intentado VARCHAR(50) NOT NULL,      -- Nombre de usuario ingresado en el login
+    evento VARCHAR(30) NOT NULL,                 -- Ej: LOGIN_EXITOSO, LOGIN_FALLIDO, LOGOUT
+    ip VARCHAR(45) NOT NULL,                     -- Soporte IPv4 e IPv6
+    user_agent VARCHAR(255) NULL,                -- Información del navegador / cliente HTTP
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT fk_logacc_usuario FOREIGN KEY (id_usuario) 
+        REFERENCES usuarios(id_usuario) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- Logs de operaciones (qué registro se modificó y cuándo)
+CREATE TABLE logs_auditoria (
+    id_log_auditoria BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT NULL,                         -- Usuario que ejecutó la acción
+    tabla_afectada VARCHAR(50) NOT NULL,         -- Tabla modificada (ej. pagos, jugadores)
+    id_registro_afectado INT NOT NULL,           -- Clave primaria del registro intervenido
+    operacion VARCHAR(30) NOT NULL,              -- INSERT, UPDATE, SOFT_DELETE
+    ip VARCHAR(45) NULL,                         -- IP del cliente
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT fk_logaud_usuario FOREIGN KEY (id_usuario) 
+        REFERENCES usuarios(id_usuario) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- Triggers y procedimientos de sincronización (usuarios <-> entrenadores)
+
+DELIMITER //
+
+DROP TRIGGER IF EXISTS trg_usuarios_after_update_sync_entrenador //
+CREATE TRIGGER trg_usuarios_after_update_sync_entrenador
+AFTER UPDATE ON usuarios
+FOR EACH ROW
+BEGIN
+    IF NEW.id_entrenador IS NOT NULL
+        AND NEW.borrado_en IS NULL
+        AND (
+            NOT (NEW.nombre <=> OLD.nombre)
+            OR NOT (NEW.apellido <=> OLD.apellido)
+        ) THEN
+        UPDATE entrenadores
+        SET nombre = NEW.nombre,
+            apellido = NEW.apellido
+        WHERE id_entrenador = NEW.id_entrenador
+          AND borrado_en IS NULL
+          AND (
+              NOT (nombre <=> NEW.nombre)
+              OR NOT (apellido <=> NEW.apellido)
+          );
+    END IF;
+END //
+
+DROP PROCEDURE IF EXISTS sp_sincronizar_usuario_desde_entrenador //
+CREATE PROCEDURE sp_sincronizar_usuario_desde_entrenador(IN p_id_entrenador INT)
+BEGIN
+    DECLARE v_nombre VARCHAR(50);
+    DECLARE v_apellido VARCHAR(50);
+    DECLARE v_encontrado TINYINT(1) DEFAULT 0;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_encontrado = 0;
+
+    SELECT 1, nombre, apellido
+      INTO v_encontrado, v_nombre, v_apellido
+    FROM entrenadores
+    WHERE id_entrenador = p_id_entrenador
+      AND borrado_en IS NULL
+    LIMIT 1;
+
+    IF v_encontrado = 1 THEN
+        UPDATE usuarios
+        SET nombre = v_nombre,
+            apellido = v_apellido
+        WHERE id_entrenador = p_id_entrenador
+          AND borrado_en IS NULL
+          AND (
+              NOT (nombre <=> v_nombre)
+              OR NOT (apellido <=> v_apellido)
+          );
+    END IF;
+END //
+
+DELIMITER ;
+
+-- Datos iniciales
+
+INSERT INTO roles_usuario (nombre, descripcion) VALUES
+('Administrador', 'Acceso total a la configuración, registros financieros e inventario'),
+('Entrenador', 'Acceso a la consulta de plantillas deportivas y reporte de inventario'),
+('Asistente', 'Registro de cobranzas y actualización de datos de jugadores');
+
+-- Usuario administrador por defecto
+INSERT INTO usuarios (id_rol_usuario, id_entrenador, usuario, clave, nombre, apellido, email) VALUES
+(1, NULL, 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Administrador', 'Principal', 'admin@clubdeportivo.com');
+
+INSERT INTO monedas (codigo, nombre, simbolo) VALUES
+('USD', 'Dólar Estadounidense', '$'),
+('VES', 'Bolívar Digital', 'Bs.');
+
+INSERT INTO conceptos_pago (nombre, descripcion) VALUES
+('Mensualidad', 'Cuota regular mensual de entrenamiento'),
+('Uniforme', 'Kit de entrenamiento y uniforme oficial'),
+('Seguro', 'Póliza colectiva contra accidentes deportivos');
+
+INSERT INTO metodos_pago (nombre, descripcion) VALUES
+('Efectivo', 'Pago presencial en moneda física'),
+('Transferencia', 'Transferencia bancaria nacional o internacional'),
+('Pago Movil', 'Pago interbancario instantáneo'),
+('Zelle', 'Transferencia digital en dólares');
+
+INSERT INTO estados_jugador (nombre, descripcion) VALUES
+('Activo', 'Jugador habilitado para entrenar y jugar partidos'),
+('Inactivo', 'Jugador temporalmente desincorporado'),
+('Lesionado', 'En proceso de recuperación física');
+
+INSERT INTO roles_entrenador (nombre, descripcion) VALUES
+('Principal', 'Director técnico responsable de la categoría'),
+('Asistente', 'Segundo entrenador o asistente técnico'),
+('Preparador Físico', 'Responsable del acondicionamiento físico');

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Sistema Integrado de Gestión Deportiva</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="login-page">
+
+    <main class="login-card">
+        <div class="login-header">
+            <h1>Gestión Deportiva</h1>
+            <p>Inicia sesión con tus credenciales para continuar</p>
+        </div>
+
+        <form id="form-login" class="login-form" novalidate>
+            <div id="login-error" class="alert-error" role="alert" hidden></div>
+
+            <div class="form-group">
+                <label for="usuario">Usuario</label>
+                <input type="text" id="usuario" name="usuario" autocomplete="username" required placeholder="Ingresa tu usuario" autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="clave">Contraseña</label>
+                <input type="password" id="clave" name="clave" autocomplete="current-password" required placeholder="Ingresa tu contraseña">
+            </div>
+
+            <button type="submit" id="btn-login" class="btn btn-primary btn-block">Iniciar Sesión</button>
+        </form>
+    </main>
+
+    <script src="js/login.js"></script>
+</body>
+</html>

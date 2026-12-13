@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogos del Sistema - Club Deportivo</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="auth-pending app-body" data-page-roles="Administrador">
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>SIGD</h2>
+                <span>Gestión Deportiva</span>
+            </div>
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="nav-section-label">Módulos</div>
+                <a href="index.html" class="nav-link">Representantes</a>
+                <a href="jugadores.html" class="nav-link">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link">Entrenadores</a>
+                <a href="material_deportivo.html" class="nav-link">Material Deportivo</a>
+                <a href="usuarios.html" class="nav-link" data-roles="Administrador">Usuarios</a>
+                <a href="catalogos.html" class="nav-link active" data-roles="Administrador">Catálogos</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                <header class="main-header">
+                    <div class="header-title-row">
+                        <button type="button" class="btn-sidebar-toggle" id="btn-toggle-sidebar" aria-label="Abrir menú">&#9776;</button>
+                        <div>
+                            <h1>Catálogos del Sistema</h1>
+                            <p>Administración de parámetros y catálogos generales del club</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div id="user-session-info" class="user-session"></div>
+                        <button type="button" class="btn btn-primary" id="btn-nuevo" data-roles="Administrador">+ Nuevo Registro</button>
+                    </div>
+                </header>
+
+                <div class="catalog-tabs" id="catalog-tabs" role="tablist" aria-label="Catálogos disponibles">
+                    <button type="button" class="catalog-tab active" role="tab" aria-selected="true" data-tipo="monedas">Monedas</button>
+                    <button type="button" class="catalog-tab" role="tab" aria-selected="false" data-tipo="conceptos_pago">Conceptos de Pago</button>
+                    <button type="button" class="catalog-tab" role="tab" aria-selected="false" data-tipo="metodos_pago">Métodos de Pago</button>
+                    <button type="button" class="catalog-tab" role="tab" aria-selected="false" data-tipo="estados_jugador">Estados de Jugador</button>
+                    <button type="button" class="catalog-tab" role="tab" aria-selected="false" data-tipo="roles_entrenador">Roles de Entrenador</button>
+                </div>
+
+                <section class="table-card">
+                    <div class="catalog-toolbar">
+                        <div>
+                            <h2 id="catalogo-titulo">Monedas</h2>
+                            <p id="catalogo-subtitulo">Monedas soportadas para el registro de pagos</p>
+                        </div>
+                    </div>
+                    <table class="data-table">
+                        <thead id="tabla-head"></thead>
+                        <tbody id="tabla-catalogo">
+                            <tr>
+                                <td colspan="4" class="text-center">Cargando registros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Formulario -->
+    <div class="modal" id="modal-catalogo">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-titulo">Registrar Elemento</h3>
+                <button type="button" class="btn-close" id="btn-cerrar-modal">&times;</button>
+            </div>
+
+            <form id="form-catalogo">
+                <input type="hidden" id="id_registro" name="id_registro">
+
+                <div class="form-grid">
+                    <div class="form-group" id="grupo-codigo">
+                        <label for="codigo">Código *</label>
+                        <input type="text" id="codigo" maxlength="5" pattern="[A-Za-z0-9]{1,5}" title="Entre 1 y 5 caracteres alfanuméricos" placeholder="Ej. USD">
+                    </div>
+                    <div class="form-group" id="grupo-simbolo">
+                        <label for="simbolo">Símbolo *</label>
+                        <input type="text" id="simbolo" maxlength="5" placeholder="Ej. $">
+                    </div>
+                    <div class="form-group form-group-full" id="grupo-nombre">
+                        <label for="nombre">Nombre *</label>
+                        <input type="text" id="nombre" required maxlength="50" placeholder="Nombre del elemento">
+                    </div>
+                    <div class="form-group form-group-full" id="grupo-descripcion">
+                        <label for="descripcion">Descripción</label>
+                        <input type="text" id="descripcion" maxlength="150" placeholder="Descripción breve (opcional)">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/guard.js"></script>
+    <script src="js/catalogos.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Jugadores - Club Deportivo</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="auth-pending app-body">
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>SIGD</h2>
+                <span>Gestión Deportiva</span>
+            </div>
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="nav-section-label">Módulos</div>
+                <a href="index.html" class="nav-link">Representantes</a>
+                <a href="jugadores.html" class="nav-link active">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link">Entrenadores</a>
+                <a href="material_deportivo.html" class="nav-link">Material Deportivo</a>
+                <a href="usuarios.html" class="nav-link" data-roles="Administrador">Usuarios</a>
+                <a href="catalogos.html" class="nav-link" data-roles="Administrador">Catálogos</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                <header class="main-header">
+                    <div class="header-title-row">
+                        <button type="button" class="btn-sidebar-toggle" id="btn-toggle-sidebar" aria-label="Abrir menú">&#9776;</button>
+                        <div>
+                            <h1>Gestión de Jugadores</h1>
+                            <p>Administración de jugadores inscritos, categorías y representantes</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div id="user-session-info" class="user-session"></div>
+                        <button type="button" class="btn btn-primary" id="btn-nuevo" data-roles="Administrador,Asistente">+ Nuevo Jugador</button>
+                    </div>
+                </header>
+
+                <section class="table-card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Cédula</th>
+                                <th>Nombre y Apellido</th>
+                                <th>Nacimiento</th>
+                                <th>Categoría</th>
+                                <th>Representante</th>
+                                <th>Estado</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-jugadores">
+                            <tr>
+                                <td colspan="7" class="text-center">Cargando registros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Formulario -->
+    <div class="modal" id="modal-jugador">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-titulo">Registrar Jugador</h3>
+                <button type="button" class="btn-close" id="btn-cerrar-modal">&times;</button>
+            </div>
+
+            <form id="form-jugador">
+                <input type="hidden" id="id_jugador" name="id_jugador">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="dni">Cédula de Identidad</label>
+                        <div class="input-group">
+                            <select id="nacionalidad">
+                                <option value="V">V</option>
+                                <option value="E">E</option>
+                            </select>
+                            <input type="text" id="dni" class="solo-digitos" inputmode="numeric" maxlength="10" pattern="\d{5,10}" title="Solo dígitos (entre 5 y 10)" placeholder="Opcional si no posee">
+                        </div>
+                        <span class="form-hint">Opcional si el jugador aún no posee cédula.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_representante">Representante *</label>
+                        <select id="id_representante" required>
+                            <option value="">Seleccione un representante...</option>
+                        </select>
+                        <span class="form-hint" id="hint-representante">Representante legal o tutor del jugador.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="nombre">Nombres *</label>
+                        <input type="text" id="nombre" required maxlength="50" placeholder="Nombres">
+                    </div>
+                    <div class="form-group">
+                        <label for="apellido">Apellidos *</label>
+                        <input type="text" id="apellido" required maxlength="50" placeholder="Apellidos">
+                    </div>
+                    <div class="form-group">
+                        <label for="fecha_nacimiento">Fecha de Nacimiento *</label>
+                        <input type="date" id="fecha_nacimiento" required>
+                        <span class="form-hint" id="hint-edad">Ingresa la fecha para calcular la edad.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="fecha_ingreso">Fecha de Ingreso *</label>
+                        <input type="date" id="fecha_ingreso" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_categoria">Categoría *</label>
+                        <select id="id_categoria" required>
+                            <option value="">Seleccione una categoría...</option>
+                        </select>
+                        <span class="form-hint" id="hint-categoria">Categoría deportiva asignada.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_estado_jugador">Estado *</label>
+                        <select id="id_estado_jugador" required>
+                            <option value="">Seleccione un estado...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/guard.js"></script>
+    <script src="js/jugadores.js"></script>
+</body>
+</html>

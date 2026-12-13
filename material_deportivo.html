@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Deportivo - Club Deportivo</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="auth-pending app-body">
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>SIGD</h2>
+                <span>Gestión Deportiva</span>
+            </div>
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="nav-section-label">Módulos</div>
+                <a href="index.html" class="nav-link">Representantes</a>
+                <a href="jugadores.html" class="nav-link">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link">Entrenadores</a>
+                <a href="material_deportivo.html" class="nav-link active">Material Deportivo</a>
+                <a href="usuarios.html" class="nav-link" data-roles="Administrador">Usuarios</a>
+                <a href="catalogos.html" class="nav-link" data-roles="Administrador">Catálogos</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                <header class="main-header">
+                    <div class="header-title-row">
+                        <button type="button" class="btn-sidebar-toggle" id="btn-toggle-sidebar" aria-label="Abrir menú">&#9776;</button>
+                        <div>
+                            <h1>Inventario de Material Deportivo</h1>
+                            <p>Control de existencias y estado de conservación del equipamiento del club</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div id="user-session-info" class="user-session"></div>
+                        <button type="button" class="btn btn-primary" id="btn-nuevo" data-roles="Administrador">+ Nuevo Material</button>
+                    </div>
+                </header>
+
+                <section class="table-card">
+                    <div class="catalog-toolbar">
+                        <div>
+                            <h2>Reporte de Existencias</h2>
+                            <p id="resumen-inventario">Cargando resumen de inventario...</p>
+                        </div>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Descripción</th>
+                                <th class="text-center">Buen Estado</th>
+                                <th class="text-center">Por Reemplazar</th>
+                                <th class="text-center">Total</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-material">
+                            <tr>
+                                <td colspan="6" class="text-center">Cargando registros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Formulario -->
+    <div class="modal" id="modal-material">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-titulo">Registrar Material Deportivo</h3>
+                <button type="button" class="btn-close" id="btn-cerrar-modal">&times;</button>
+            </div>
+
+            <form id="form-material">
+                <input type="hidden" id="id_material" name="id_material">
+
+                <div class="form-grid">
+                    <div class="form-group form-group-full">
+                        <label for="nombre">Nombre del Material *</label>
+                        <input type="text" id="nombre" required maxlength="50" placeholder="Ej. Balones N° 5, Conos, Petos">
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label for="descripcion">Descripción</label>
+                        <input type="text" id="descripcion" maxlength="150" placeholder="Especificaciones o detalles (opcional)">
+                    </div>
+                    <div class="form-group">
+                        <label for="cantidad_buen_estado">Cantidad en Buen Estado *</label>
+                        <input type="number" id="cantidad_buen_estado" min="0" step="1" required value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="cantidad_reemplazar">Cantidad por Reemplazar *</label>
+                        <input type="number" id="cantidad_reemplazar" min="0" step="1" required value="0">
+                    </div>
+                    <div class="form-group form-group-full">
+                        <span class="form-hint" id="hint-total-modal">Total de unidades: 0</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/guard.js"></script>
+    <script src="js/material_deportivo.js"></script>
+</body>
+</html>
