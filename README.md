@@ -18,6 +18,7 @@ Aplicación web para la administración de un club deportivo: representantes, ju
 | Jugadores | `jugadores.html` | `api/jugadores.php` | Administrador, Asistente |
 | Entrenadores | `entrenadores.html` | `api/entrenadores.php` | Administrador |
 | Material deportivo | `material_deportivo.html` | `api/material_deportivo.php` | Administrador |
+| Pagos | `pagos.html` | `api/pagos.php` | Administrador, Asistente (solo ellos pueden verlo) |
 | Usuarios | `usuarios.html` | `api/usuarios.php` | Administrador (solo él puede verlo) |
 | Catálogos | `catalogos.html` | `api/catalogos.php` | Administrador (solo él puede verlo) |
 

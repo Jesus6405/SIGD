@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Pagos - Club Deportivo</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="auth-pending app-body" data-page-roles="Administrador,Asistente">
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>SIGD</h2>
+                <span>Gestión Deportiva</span>
+            </div>
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="nav-section-label">Módulos</div>
+                <a href="index.html" class="nav-link">Representantes</a>
+                <a href="jugadores.html" class="nav-link">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link">Entrenadores</a>
+                <a href="material_deportivo.html" class="nav-link">Material Deportivo</a>
+                <a href="pagos.html" class="nav-link active" data-roles="Administrador,Asistente">Pagos</a>
+                <a href="usuarios.html" class="nav-link" data-roles="Administrador">Usuarios</a>
+                <a href="catalogos.html" class="nav-link" data-roles="Administrador">Catálogos</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                <header class="main-header">
+                    <div class="header-title-row">
+                        <button type="button" class="btn-sidebar-toggle" id="btn-toggle-sidebar" aria-label="Abrir menú">&#9776;</button>
+                        <div>
+                            <h1>Gestión de Pagos</h1>
+                            <p>Registro de cobranzas, mensualidades y cuotas multimoneda</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div id="user-session-info" class="user-session"></div>
+                        <button type="button" class="btn btn-primary" id="btn-nuevo" data-roles="Administrador,Asistente">+ Registrar Pago</button>
+                    </div>
+                </header>
+
+                <section class="table-card">
+                    <div class="catalog-toolbar">
+                        <div>
+                            <h2>Historial de Pagos</h2>
+                            <p id="resumen-pagos">Cargando resumen...</p>
+                        </div>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Jugador</th>
+                                <th>Concepto</th>
+                                <th class="text-center">Cuota</th>
+                                <th>Método / Ref.</th>
+                                <th>Monto</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-pagos">
+                            <tr>
+                                <td colspan="7" class="text-center">Cargando registros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Formulario -->
+    <div class="modal" id="modal-pago">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-titulo">Registrar Pago</h3>
+                <button type="button" class="btn-close" id="btn-cerrar-modal">&times;</button>
+            </div>
+
+            <form id="form-pago">
+                <input type="hidden" id="id_pago" name="id_pago">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="id_jugador">Jugador *</label>
+                        <select id="id_jugador" required>
+                            <option value="">Seleccione un jugador...</option>
+                        </select>
+                        <span class="form-hint" id="hint-jugador">Jugador al que corresponde el pago.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_concepto_pago">Concepto de Pago *</label>
+                        <select id="id_concepto_pago" required>
+                            <option value="">Seleccione un concepto...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_moneda">Moneda *</label>
+                        <select id="id_moneda" required>
+                            <option value="">Seleccione una moneda...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_metodo_pago">Método de Pago *</label>
+                        <select id="id_metodo_pago" required>
+                            <option value="">Seleccione un método...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="monto">Monto *</label>
+                        <input type="number" id="monto" min="0.01" step="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="tasa_cambio">Tasa de Cambio</label>
+                        <input type="number" id="tasa_cambio" min="0.0001" step="0.0001" placeholder="Opcional (Ej. 50.0000)">
+                        <span class="form-hint" id="hint-tasa">Opcional. Tasa de cambio aplicada si aplica.</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="numero_cuota">Número de Cuota *</label>
+                        <input type="number" id="numero_cuota" min="1" max="127" step="1" required value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="total_cuotas">Total de Cuotas *</label>
+                        <input type="number" id="total_cuotas" min="1" max="127" step="1" required value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="referencia">Referencia</label>
+                        <input type="text" id="referencia" maxlength="50" placeholder="N° de referencia o comprobante">
+                    </div>
+                    <div class="form-group">
+                        <label for="fecha_pago">Fecha y Hora de Pago *</label>
+                        <input type="datetime-local" id="fecha_pago" required>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/guard.js"></script>
+    <script src="js/pagos.js"></script>
+</body>
+</html>
