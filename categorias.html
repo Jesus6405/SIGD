@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Categorías - Club Deportivo</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="auth-pending app-body">
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>SIGD</h2>
+                <span>Gestión Deportiva</span>
+            </div>
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="nav-section-label">Módulos</div>
+                <a href="index.html" class="nav-link">Representantes</a>
+                <a href="jugadores.html" class="nav-link">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link">Entrenadores</a>
+                <a href="categorias.html" class="nav-link active">Categorías</a>
+                <a href="material_deportivo.html" class="nav-link">Material Deportivo</a>
+                <a href="pagos.html" class="nav-link" data-roles="Administrador,Asistente">Pagos</a>
+                <a href="usuarios.html" class="nav-link" data-roles="Administrador">Usuarios</a>
+                <a href="catalogos.html" class="nav-link" data-roles="Administrador">Catálogos</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                <header class="main-header">
+                    <div class="header-title-row">
+                        <button type="button" class="btn-sidebar-toggle" id="btn-toggle-sidebar" aria-label="Abrir menú">&#9776;</button>
+                        <div>
+                            <h1>Gestión de Categorías</h1>
+                            <p>Administración de categorías deportivas, rangos de edad y cuerpo técnico</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div id="user-session-info" class="user-session"></div>
+                        <button type="button" class="btn btn-primary" id="btn-nuevo" data-roles="Administrador">+ Nueva Categoría</button>
+                    </div>
+                </header>
+
+                <section class="table-card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Categoría</th>
+                                <th>Rango de Edad</th>
+                                <th class="text-center">Jugadores</th>
+                                <th>Cuerpo Técnico</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-categorias">
+                            <tr>
+                                <td colspan="5" class="text-center">Cargando registros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Formulario -->
+    <div class="modal" id="modal-categoria">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-titulo">Registrar Categoría</h3>
+                <button type="button" class="btn-close" id="btn-cerrar-modal">&times;</button>
+            </div>
+
+            <form id="form-categoria">
+                <input type="hidden" id="id_categoria" name="id_categoria">
+
+                <div class="form-grid">
+                    <div class="form-group form-group-full">
+                        <label for="nombre">Nombre de la Categoría *</label>
+                        <input type="text" id="nombre" required maxlength="30" placeholder="Ej. Sub-10, Sub-12, Juvenil">
+                    </div>
+                    <div class="form-group">
+                        <label for="edad_min">Edad Mínima (años) *</label>
+                        <input type="number" id="edad_min" min="0" max="127" step="1" required placeholder="Ej. 8">
+                    </div>
+                    <div class="form-group">
+                        <label for="edad_max">Edad Máxima (años) *</label>
+                        <input type="number" id="edad_max" min="0" max="127" step="1" required placeholder="Ej. 10">
+                    </div>
+                </div>
+
+                <hr class="separator">
+
+                <!-- Colección Dinámica de Cuerpo Técnico (N:M) -->
+                <div class="dynamic-section">
+                    <div class="section-title-bar">
+                        <h4>Cuerpo Técnico</h4>
+                        <button type="button" class="btn btn-sm btn-outline" id="btn-add-entrenador">+ Asignar Entrenador</button>
+                    </div>
+                    <div id="lista-entrenadores"></div>
+                    <span class="form-hint" id="hint-entrenadores">Opcional. Asigna entrenadores y su rol en la categoría.</span>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/guard.js"></script>
+    <script src="js/categorias.js"></script>
+</body>
+</html>
