@@ -307,6 +307,43 @@ body.login-page {
     font-size: 0.85rem;
 }
 
+.alert-suggestion {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+
+.alert-suggestion-body {
+    flex: 1;
+    min-width: 220px;
+    line-height: 1.4;
+}
+
+.alert-suggestion-body strong {
+    display: block;
+    margin-bottom: 2px;
+    color: #1d4ed8;
+}
+
+.alert-suggestion-applied {
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.alert-suggestion-applied strong {
+    color: #047857;
+}
+
 /* Panel Lateral y Layout Principal */
 body.app-body {
     padding: 0;

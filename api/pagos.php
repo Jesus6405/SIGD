@@ -154,6 +154,137 @@ function validarReferenciasPago(PDO $pdo, int $idJugador, int $idConcepto, int $
     return null;
 }
 
+// Analiza el historial de pagos activos para un jugador y concepto y detecta si existe un plan con cuotas faltantes.
+function analizarPlanCuotas(PDO $pdo, int $idJugador, int $idConcepto, bool $bloquearFilas = false, ?int $idExcluir = null): ?array
+{
+    $sql = "SELECT id_pago, id_moneda, monto, tasa_cambio, numero_cuota, total_cuotas, fecha_pago
+            FROM pagos
+            WHERE id_jugador = :id_jugador
+              AND id_concepto_pago = :id_concepto
+              AND borrado_en IS NULL";
+    $params = [
+        ':id_jugador'  => $idJugador,
+        ':id_concepto' => $idConcepto,
+    ];
+
+    if ($idExcluir !== null) 
+    {
+        $sql .= " AND id_pago != :id_excluir";
+        $params[':id_excluir'] = $idExcluir;
+    }
+
+    $sql .= " ORDER BY fecha_pago ASC, id_pago ASC";
+    if ($bloquearFilas) 
+    {
+        $sql .= " FOR UPDATE";
+    }
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $filas = $stmt->fetchAll();
+
+    $planActivo = null;
+
+    foreach ($filas as $fila) 
+    {
+        $num = (int)$fila['numero_cuota'];
+        $total = (int)$fila['total_cuotas'];
+
+        if ($total <= 1) 
+        {
+            continue;
+        }
+
+        if (
+            $planActivo === null ||
+            $planActivo['total_cuotas'] !== $total ||
+            isset($planActivo['cuotas_pagadas'][$num])
+        ) 
+        {
+            $planActivo = [
+                'total_cuotas'   => $total,
+                'cuotas_pagadas' => [],
+                'ultimo_pago'    => $fila,
+            ];
+        }
+
+        $planActivo['cuotas_pagadas'][$num] = true;
+        $planActivo['ultimo_pago'] = $fila;
+
+        if (count($planActivo['cuotas_pagadas']) >= $total) 
+        {
+            $completo = true;
+            for ($i = 1; $i <= $total; $i++) 
+            {
+                if (!isset($planActivo['cuotas_pagadas'][$i])) 
+                {
+                    $completo = false;
+                    break;
+                }
+            }
+            if ($completo) 
+            {
+                $planActivo = null;
+            }
+        }
+    }
+
+    if ($planActivo === null) 
+    {
+        return null;
+    }
+
+    $total = $planActivo['total_cuotas'];
+    $cuotasPagadas = array_keys($planActivo['cuotas_pagadas']);
+    sort($cuotasPagadas, SORT_NUMERIC);
+
+    $cuotasFaltantes = [];
+    for ($i = 1; $i <= $total; $i++) 
+    {
+        if (!isset($planActivo['cuotas_pagadas'][$i])) 
+        {
+            $cuotasFaltantes[] = $i;
+        }
+    }
+
+    if (empty($cuotasFaltantes)) 
+    {
+        return null;
+    }
+
+    $ultimo = $planActivo['ultimo_pago'];
+    $monedaInfo = ['codigo' => null, 'simbolo' => null];
+    $stmtMon = $pdo->prepare("SELECT codigo, simbolo FROM monedas WHERE id_moneda = :id AND borrado_en IS NULL LIMIT 1");
+    $stmtMon->execute([':id' => (int)$ultimo['id_moneda']]);
+    $monRow = $stmtMon->fetch();
+    if ($monRow) 
+    {
+        $monedaInfo = $monRow;
+    }
+
+    return [
+        'id_jugador'         => $idJugador,
+        'id_concepto_pago'   => $idConcepto,
+        'total_cuotas'       => $total,
+        'cuotas_pagadas'     => $cuotasPagadas,
+        'cuotas_faltantes'   => $cuotasFaltantes,
+        'cantidad_pagadas'   => count($cuotasPagadas),
+        'cantidad_faltantes' => count($cuotasFaltantes),
+        'siguiente_cuota'    => $cuotasFaltantes[0],
+        'ultimo_pago'        => [
+            'id_pago'        => (int)$ultimo['id_pago'],
+            'numero_cuota'   => (int)$ultimo['numero_cuota'],
+            'total_cuotas'   => (int)$ultimo['total_cuotas'],
+            'monto'          => $ultimo['monto'],
+            'tasa_cambio'    => $ultimo['tasa_cambio'],
+            'id_moneda'      => (int)$ultimo['id_moneda'],
+            'moneda_codigo'  => $monedaInfo['codigo'],
+            'moneda_simbolo' => $monedaInfo['simbolo'],
+            'fecha_pago'     => $ultimo['fecha_pago'],
+        ],
+    ];
+}
+
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 // Solo Administrador y Asistente pueden consultar o gestionar registros financieros
@@ -164,8 +295,28 @@ try
 {
     switch ($metodo) 
     {
-        // Leer (Catálogos, detalle único o listado general)
+        // Leer (Catálogos, plan de cuotas pendiente, detalle único o listado general)
         case 'GET':
+            if (isset($_GET['pendiente_cuota'])) 
+            {
+                $idJugador = (int)($_GET['id_jugador'] ?? 0);
+                $idConcepto = (int)($_GET['id_concepto_pago'] ?? 0);
+
+                if ($idJugador <= 0 || $idConcepto <= 0) 
+                {
+                    http_response_code(400);
+                    echo json_encode(['error' => 'Debe indicar jugador y concepto de pago']);
+                    exit;
+                }
+
+                $plan = analizarPlanCuotas($pdo, $idJugador, $idConcepto);
+                echo json_encode([
+                    'tiene_plan_pendiente' => $plan !== null,
+                    'plan'                 => $plan,
+                ]);
+                break;
+            }
+
             if (isset($_GET['catalogos'])) 
             {
                 $jugadores = $pdo->query(
@@ -296,6 +447,36 @@ try
 
             $pdo->beginTransaction();
 
+            // Verificar concurrencia y evitar duplicar planes de cuotas o cuotas ya pagadas
+            $planPendiente = analizarPlanCuotas($pdo, $idJugador, $idConcepto, true);
+            if ($planPendiente !== null) 
+            {
+                $cuotaYaPagada = in_array($numeroCuota, $planPendiente['cuotas_pagadas'], true);
+                if ($totalCuotas === $planPendiente['total_cuotas'] && $cuotaYaPagada) 
+                {
+                    $pdo->rollBack();
+                    http_response_code(409);
+                    echo json_encode([
+                        'error'          => "La cuota {$numeroCuota} de {$totalCuotas} ya fue registrada para este jugador y concepto. La siguiente cuota pendiente es la {$planPendiente['siguiente_cuota']} de {$totalCuotas}.",
+                        'codigo'         => 'CUOTA_DUPLICADA',
+                        'plan_pendiente' => $planPendiente,
+                    ]);
+                    exit;
+                }
+
+                if ($totalCuotas !== $planPendiente['total_cuotas'] && empty($data['confirmar_nuevo_plan'])) 
+                {
+                    $pdo->rollBack();
+                    http_response_code(409);
+                    echo json_encode([
+                        'error'          => "Ya existe un plan de cuotas pendiente para este jugador y concepto (siguiente cuota: {$planPendiente['siguiente_cuota']} de {$planPendiente['total_cuotas']}). Autorrellena la cuota pendiente o confirma si deseas registrar un plan distinto.",
+                        'codigo'         => 'PLAN_PENDIENTE_EXISTENTE',
+                        'plan_pendiente' => $planPendiente,
+                    ]);
+                    exit;
+                }
+            }
+
             $stmt = $pdo->prepare(
                 "INSERT INTO pagos
                  (id_jugador, id_concepto_pago, id_moneda, id_metodo_pago, monto, tasa_cambio, numero_cuota, total_cuotas, referencia, fecha_pago)
@@ -381,6 +562,24 @@ try
             $fechaPago = parsearFechaHoraPago((string)$data['fecha_pago']);
 
             $pdo->beginTransaction();
+
+            // Evitar que al editar un pago quede duplicada una cuota de un plan activo
+            $planPendiente = analizarPlanCuotas($pdo, $idJugador, $idConcepto, true, $id);
+            if (
+                $planPendiente !== null &&
+                $totalCuotas === $planPendiente['total_cuotas'] &&
+                in_array($numeroCuota, $planPendiente['cuotas_pagadas'], true)
+            ) 
+            {
+                $pdo->rollBack();
+                http_response_code(409);
+                echo json_encode([
+                    'error'          => "Ya existe otro pago registrado para la cuota {$numeroCuota} de {$totalCuotas} en este jugador y concepto.",
+                    'codigo'         => 'CUOTA_DUPLICADA',
+                    'plan_pendiente' => $planPendiente,
+                ]);
+                exit;
+            }
 
             $stmt = $pdo->prepare(
                 "UPDATE pagos

@@ -18,14 +18,25 @@ const inputReferencia = document.getElementById('referencia');
 const inputFechaPago = document.getElementById('fecha_pago');
 const hintJugador = document.getElementById('hint-jugador');
 const hintTasa = document.getElementById('hint-tasa');
+const alertaCuota = document.getElementById('alerta-cuota-pendiente');
+const alertaCuotaTitulo = document.getElementById('alerta-cuota-titulo');
+const alertaCuotaTexto = document.getElementById('alerta-cuota-texto');
+const btnAplicarCuota = document.getElementById('btn-aplicar-cuota');
 
 let catalogosCache = { jugadores: [], conceptos: [], monedas: [], metodos: [] };
+let planPendienteActual = null;
+let consultaCuotaSeq = 0;
 
 // Event Listeners
 document.getElementById('btn-nuevo')?.addEventListener('click', () => abrirModal());
 document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModal);
 document.getElementById('btn-cancelar').addEventListener('click', cerrarModal);
 formPago.addEventListener('submit', guardarPago);
+selectJugador.addEventListener('change', verificarPlanCuotasPendiente);
+selectConcepto.addEventListener('change', verificarPlanCuotasPendiente);
+btnAplicarCuota.addEventListener('click', aplicarCuotaSugerida);
+inputNumeroCuota.addEventListener('input', actualizarEstadoBannerCuota);
+inputTotalCuotas.addEventListener('input', actualizarEstadoBannerCuota);
 selectMoneda.addEventListener('change', actualizarHintTasa);
 inputMonto.addEventListener('input', actualizarHintTasa);
 inputTasaCambio.addEventListener('input', actualizarHintTasa);
@@ -180,6 +191,122 @@ function actualizarHintTasa()
     }
 
     hintTasa.textContent = 'Opcional. Tasa de cambio aplicada si aplica.';
+}
+
+function ocultarAlertaCuota() 
+{
+    consultaCuotaSeq += 1;
+    planPendienteActual = null;
+    alertaCuota.hidden = true;
+    alertaCuota.classList.remove('alert-suggestion-applied');
+    alertaCuotaTexto.textContent = '';
+}
+
+function actualizarEstadoBannerCuota() 
+{
+    if (!planPendienteActual) return;
+
+    const esSugerida =
+        Number(inputNumeroCuota.value) === Number(planPendienteActual.siguiente_cuota) &&
+        Number(inputTotalCuotas.value) === Number(planPendienteActual.total_cuotas);
+
+    if (esSugerida) 
+    {
+        alertaCuota.classList.add('alert-suggestion-applied');
+        alertaCuotaTitulo.textContent = `Cuota ${planPendienteActual.siguiente_cuota} de ${planPendienteActual.total_cuotas} aplicada`;
+        btnAplicarCuota.hidden = true;
+    } 
+    else 
+    {
+        alertaCuota.classList.remove('alert-suggestion-applied');
+        alertaCuotaTitulo.textContent = 'Plan de cuotas pendiente detectado';
+        btnAplicarCuota.hidden = false;
+    }
+}
+
+function mostrarAlertaCuota(plan) 
+{
+    planPendienteActual = plan;
+
+    const pagadasStr = (plan.cuotas_pagadas || []).join(', ');
+    const faltantesTxt = plan.cantidad_faltantes === 1 ? 'falta 1 cuota' : `faltan ${plan.cantidad_faltantes} cuotas`;
+    let detalleUltimo = '';
+
+    if (plan.ultimo_pago) 
+    {
+        const simbolo = plan.ultimo_pago.moneda_simbolo ? `${plan.ultimo_pago.moneda_simbolo} ` : '';
+        const codigo = plan.ultimo_pago.moneda_codigo ? ` (${plan.ultimo_pago.moneda_codigo})` : '';
+        detalleUltimo = ` Último registro: cuota ${plan.ultimo_pago.numero_cuota}/${plan.ultimo_pago.total_cuotas} por ${simbolo}${formatearMonto(plan.ultimo_pago.monto, 2)}${codigo} el ${formatearFechaHora(plan.ultimo_pago.fecha_pago)}.`;
+    }
+
+    alertaCuotaTexto.textContent = `Ya se registró la cuota ${pagadasStr} de ${plan.total_cuotas} para este concepto (${faltantesTxt}).${detalleUltimo}`;
+    btnAplicarCuota.textContent = `Autorrellenar cuota ${plan.siguiente_cuota} de ${plan.total_cuotas}`;
+    alertaCuota.hidden = false;
+    actualizarEstadoBannerCuota();
+}
+
+function aplicarCuotaSugerida() 
+{
+    if (!planPendienteActual) return;
+
+    inputNumeroCuota.value = planPendienteActual.siguiente_cuota;
+    inputTotalCuotas.value = planPendienteActual.total_cuotas;
+    actualizarEstadoBannerCuota();
+
+    if (!inputMonto.value) 
+    {
+        inputMonto.focus();
+    }
+}
+
+async function verificarPlanCuotasPendiente() 
+{
+    const idPagoActual = document.getElementById('id_pago').value;
+    if (idPagoActual) 
+    {
+        ocultarAlertaCuota();
+        return;
+    }
+
+    const idJugador = parseInt(selectJugador.value, 10) || 0;
+    const idConcepto = parseInt(selectConcepto.value, 10) || 0;
+
+    if (idJugador <= 0 || idConcepto <= 0) 
+    {
+        ocultarAlertaCuota();
+        return;
+    }
+
+    const seqActual = ++consultaCuotaSeq;
+
+    try 
+    {
+        const res = await fetch(
+            `${API_PAGOS_URL}?pendiente_cuota=1&id_jugador=${idJugador}&id_concepto_pago=${idConcepto}`,
+            { credentials: 'same-origin' }
+        );
+        if (await manejarRespuestaAuth(res)) return;
+        if (!res.ok) throw new Error('No se pudo verificar el estado de cuotas');
+
+        const data = await res.json();
+        if (seqActual !== consultaCuotaSeq) return;
+
+        if (data.tiene_plan_pendiente && data.plan) 
+        {
+            mostrarAlertaCuota(data.plan);
+        } 
+        else 
+        {
+            ocultarAlertaCuota();
+        }
+    } 
+    catch (err) 
+    {
+        if (seqActual === consultaCuotaSeq) 
+        {
+            ocultarAlertaCuota();
+        }
+    }
 }
 
 function actualizarResumenPagos(pagos) 
@@ -337,6 +464,7 @@ async function cargarPagos()
 async function abrirModal(datos = null) 
 {
     formPago.reset();
+    ocultarAlertaCuota();
     await cargarCatalogos();
 
     if (datos) 
@@ -414,6 +542,26 @@ async function guardarPago(e)
 
     const id = document.getElementById('id_pago').value;
     const metodo = id ? 'PUT' : 'POST';
+    let confirmarNuevoPlan = false;
+
+    if (!id && planPendienteActual) 
+    {
+        const cuotaYaPagada = (planPendienteActual.cuotas_pagadas || []).includes(numeroCuota);
+        if (totalCuotas === Number(planPendienteActual.total_cuotas) && cuotaYaPagada) 
+        {
+            alert(`La cuota ${numeroCuota} de ${totalCuotas} ya fue registrada para este jugador y concepto. Usa "Autorrellenar cuota ${planPendienteActual.siguiente_cuota} de ${totalCuotas}" para continuar el plan.`);
+            return;
+        }
+
+        if (totalCuotas !== Number(planPendienteActual.total_cuotas)) 
+        {
+            const confirmar = confirm(
+                `Este jugador ya tiene un plan pendiente para este concepto (siguiente cuota: ${planPendienteActual.siguiente_cuota} de ${planPendienteActual.total_cuotas}).\n\n¿Deseas registrar este pago como un plan distinto (${numeroCuota}/${totalCuotas}) en lugar de completar el plan pendiente?`
+            );
+            if (!confirmar) return;
+            confirmarNuevoPlan = true;
+        }
+    }
 
     const payload = {
         id_pago: id ? parseInt(id, 10) : null,
@@ -427,6 +575,7 @@ async function guardarPago(e)
         total_cuotas: totalCuotas,
         referencia: inputReferencia.value.trim(),
         fecha_pago: inputFechaPago.value,
+        confirmar_nuevo_plan: confirmarNuevoPlan,
     };
 
     try 
@@ -441,7 +590,14 @@ async function guardarPago(e)
         if (await manejarRespuestaAuth(res)) return;
 
         const resultado = await res.json();
-        if (!res.ok) throw new Error(resultado.error || 'Ocurrió un error');
+        if (!res.ok) 
+        {
+            if (res.status === 409 && resultado.plan_pendiente && !id) 
+            {
+                mostrarAlertaCuota(resultado.plan_pendiente);
+            }
+            throw new Error(resultado.error || 'Ocurrió un error');
+        }
 
         cerrarModal();
         cargarPagos();
