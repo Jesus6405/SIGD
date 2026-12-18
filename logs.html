@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs del Sistema - Club Deportivo</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="auth-pending app-body" data-page-modulo="logs">
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>SIGD</h2>
+                <span>Gestión Deportiva</span>
+            </div>
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="nav-section-label">Módulos</div>
+                <a href="index.html" class="nav-link">Inicio</a>
+                <a href="representantes.html" class="nav-link" data-permiso="representantes:leer">Representantes</a>
+                <a href="jugadores.html" class="nav-link" data-permiso="jugadores:leer">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link" data-permiso="entrenadores:leer">Entrenadores</a>
+                <a href="categorias.html" class="nav-link" data-permiso="categorias:leer">Categorías</a>
+                <a href="material_deportivo.html" class="nav-link" data-permiso="material_deportivo:leer">Material Deportivo</a>
+                <a href="pagos.html" class="nav-link" data-permiso="pagos:leer">Pagos</a>
+                <a href="usuarios.html" class="nav-link" data-permiso="usuarios:leer">Usuarios</a>
+                <a href="roles.html" class="nav-link" data-permiso="roles_usuario:leer">Roles</a>
+                <a href="catalogos.html" class="nav-link" data-permiso="catalogos:leer">Catálogos</a>
+                <a href="logs.html" class="nav-link active" data-permiso="logs:leer">Logs</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                <header class="main-header">
+                    <div class="header-title-row">
+                        <button type="button" class="btn-sidebar-toggle" id="btn-toggle-sidebar" aria-label="Abrir menú">&#9776;</button>
+                        <div>
+                            <h1>Logs del Sistema</h1>
+                            <p>Auditoría de operaciones e historial de accesos</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div id="user-session-info" class="user-session"></div>
+                        <button type="button" class="btn btn-outline" id="btn-refrescar">Actualizar</button>
+                    </div>
+                </header>
+
+                <div class="catalog-tabs" id="logs-tabs" role="tablist" aria-label="Tipos de logs">
+                    <button type="button" class="catalog-tab active" role="tab" aria-selected="true" data-tipo="auditoria">Auditoría de Operaciones</button>
+                    <button type="button" class="catalog-tab" role="tab" aria-selected="false" data-tipo="acceso">Historial de Accesos</button>
+                </div>
+
+                <section class="table-card">
+                    <div class="catalog-toolbar">
+                        <div>
+                            <h2 id="logs-titulo">Auditoría de Operaciones</h2>
+                            <p id="logs-resumen">Cargando registros...</p>
+                        </div>
+                        <div class="toolbar-filters" aria-label="Filtros de logs">
+                            <input type="search" id="filtro-busqueda" maxlength="100" placeholder="Buscar usuario, tabla, IP o ID...">
+                            <select id="filtro-usuario" aria-label="Filtrar por usuario">
+                                <option value="">Todos los usuarios</option>
+                            </select>
+                            <select id="filtro-tabla" aria-label="Filtrar por tabla">
+                                <option value="">Todas las tablas</option>
+                            </select>
+                            <select id="filtro-accion" aria-label="Filtrar por operación o evento">
+                                <option value="">Todas las operaciones</option>
+                            </select>
+                            <label for="filtro-desde">Desde:</label>
+                            <input type="date" id="filtro-desde">
+                            <label for="filtro-hasta">Hasta:</label>
+                            <input type="date" id="filtro-hasta">
+                            <button type="button" class="btn btn-sm btn-secondary" id="btn-limpiar-filtros" hidden>Limpiar</button>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead id="tabla-head"></thead>
+                            <tbody id="tabla-logs">
+                                <tr>
+                                    <td colspan="6" class="text-center">Cargando registros...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-info" id="paginacion-info">Página 1 de 1 (0 registros)</span>
+                        <div class="pagination-controls">
+                            <label for="filtro-limite">Mostrar:</label>
+                            <select id="filtro-limite">
+                                <option value="25">25</option>
+                                <option value="50" selected>50</option>
+                                <option value="100">100</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-prev-pagina" disabled>Anterior</button>
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-next-pagina" disabled>Siguiente</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/guard.js"></script>
+    <script src="js/logs.js"></script>
+</body>
+</html>

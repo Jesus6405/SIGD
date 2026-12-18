@@ -544,7 +544,8 @@ INSERT INTO modulos (clave, nombre, descripcion, ruta, orden) VALUES
 ('pagos', 'Pagos', 'Cobranzas, mensualidades y planes de cuotas', 'pagos.html', 6),
 ('usuarios', 'Usuarios', 'Cuentas de acceso al sistema', 'usuarios.html', 7),
 ('roles_usuario', 'Roles', 'Roles de usuario y sus permisos por módulo', 'roles.html', 8),
-('catalogos', 'Catálogos', 'Monedas, conceptos y métodos de pago, estados de jugador y roles de entrenador', 'catalogos.html', 9);
+('catalogos', 'Catálogos', 'Monedas, conceptos y métodos de pago, estados de jugador y roles de entrenador', 'catalogos.html', 9),
+('logs', 'Logs', 'Registro de auditoría de operaciones e historial de accesos', 'logs.html', 10);
 
 -- Permisos iniciales por módulo (Administrador posee acceso_total = TRUE)
 INSERT INTO rol_modulo (id_rol_usuario, id_modulo, puede_escribir)
