@@ -174,18 +174,8 @@ try
     if (tienePermisoModulo($usuarioActual, 'pagos')) 
     {
         $ultimosPagos = $pdo->query(
-            "SELECT p.id_pago, p.monto, p.fecha_pago,
-                    CONCAT(j.nombre, ' ', j.apellido) AS jugador_nombre,
-                    cp.nombre AS concepto_nombre,
-                    m.codigo AS moneda_codigo,
-                    m.simbolo AS moneda_simbolo
-             FROM pagos p
-             LEFT JOIN jugadores j ON p.id_jugador = j.id_jugador AND j.borrado_en IS NULL
-             LEFT JOIN conceptos_pago cp ON p.id_concepto_pago = cp.id_concepto_pago AND cp.borrado_en IS NULL
-             LEFT JOIN monedas m ON p.id_moneda = m.id_moneda AND m.borrado_en IS NULL
-             WHERE p.borrado_en IS NULL
-             ORDER BY p.fecha_pago DESC, p.id_pago DESC
-             LIMIT 5"
+            "SELECT id_pago, monto, fecha_pago, jugador_nombre, concepto_nombre, moneda_codigo, moneda_simbolo
+             FROM vw_dashboard_ultimos_pagos"
         )->fetchAll();
     }
 
@@ -193,14 +183,8 @@ try
     if (tienePermisoModulo($usuarioActual, 'categorias')) 
     {
         $resumenCategorias = $pdo->query(
-            "SELECT c.id_categoria, c.nombre, c.edad_min, c.edad_max,
-                    (SELECT COUNT(*)
-                     FROM jugadores j
-                     WHERE j.id_categoria = c.id_categoria AND j.borrado_en IS NULL) AS total_jugadores
-             FROM categorias c
-             WHERE c.borrado_en IS NULL
-             ORDER BY c.edad_min ASC, c.edad_max ASC, c.nombre ASC
-             LIMIT 6"
+            "SELECT id_categoria, nombre, edad_min, edad_max, total_jugadores
+             FROM vw_dashboard_resumen_categorias"
         )->fetchAll();
     }
 

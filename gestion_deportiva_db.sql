@@ -650,6 +650,37 @@ END //
 
 DELIMITER ;
 
+-- Vistas resumen para las tablas del dashboard inicial
+
+CREATE OR REPLACE VIEW vw_dashboard_ultimos_pagos AS
+SELECT p.id_pago,
+       p.monto,
+       p.fecha_pago,
+       CONCAT(j.nombre, ' ', j.apellido) AS jugador_nombre,
+       cp.nombre AS concepto_nombre,
+       m.codigo AS moneda_codigo,
+       m.simbolo AS moneda_simbolo
+FROM pagos p
+LEFT JOIN jugadores j ON p.id_jugador = j.id_jugador AND j.borrado_en IS NULL
+LEFT JOIN conceptos_pago cp ON p.id_concepto_pago = cp.id_concepto_pago AND cp.borrado_en IS NULL
+LEFT JOIN monedas m ON p.id_moneda = m.id_moneda AND m.borrado_en IS NULL
+WHERE p.borrado_en IS NULL
+ORDER BY p.fecha_pago DESC, p.id_pago DESC
+LIMIT 5;
+
+CREATE OR REPLACE VIEW vw_dashboard_resumen_categorias AS
+SELECT c.id_categoria,
+       c.nombre,
+       c.edad_min,
+       c.edad_max,
+       COUNT(j.id_jugador) AS total_jugadores
+FROM categorias c
+LEFT JOIN jugadores j ON j.id_categoria = c.id_categoria AND j.borrado_en IS NULL
+WHERE c.borrado_en IS NULL
+GROUP BY c.id_categoria, c.nombre, c.edad_min, c.edad_max
+ORDER BY c.edad_min ASC, c.edad_max ASC, c.nombre ASC
+LIMIT 6;
+
 -- Datos iniciales
 
 INSERT INTO roles_usuario (nombre, descripcion, acceso_total) VALUES
