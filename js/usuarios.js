@@ -11,6 +11,7 @@ const labelClave = document.getElementById('label-clave');
 const hintClave = document.getElementById('hint-clave');
 
 let catalogosCache = { roles: [], entrenadores: [] };
+let autocompletadoEntrenador = null;
 
 document.getElementById('btn-nuevo')?.addEventListener('click', () => abrirModal());
 document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModal);
@@ -82,23 +83,51 @@ function autocompletarDatosDesdeEntrenador()
 {
     const idUsuarioActual = document.getElementById('id_usuario').value;
     const idEntrenador = selectEntrenador.value ? Number(selectEntrenador.value) : null;
-    if (idUsuarioActual || !idEntrenador) return;
+    if (idUsuarioActual) return;
+
+    const inputNombre = document.getElementById('nombre');
+    const inputApellido = document.getElementById('apellido');
+    const inputEmail = document.getElementById('email');
+
+    if (!idEntrenador) 
+    {
+        if (autocompletadoEntrenador) 
+        {
+            if (inputNombre.value.trim() === autocompletadoEntrenador.nombre) inputNombre.value = '';
+            if (inputApellido.value.trim() === autocompletadoEntrenador.apellido) inputApellido.value = '';
+            if (inputEmail.value.trim() === autocompletadoEntrenador.email) inputEmail.value = '';
+            autocompletadoEntrenador = null;
+        }
+        return;
+    }
 
     const entrenador = (catalogosCache.entrenadores || []).find(
         (ent) => Number(ent.id_entrenador) === idEntrenador
     );
     if (!entrenador) return;
 
-    const inputNombre = document.getElementById('nombre');
-    const inputApellido = document.getElementById('apellido');
-    const inputEmail = document.getElementById('email');
+    const nombreEnt = (entrenador.nombre || '').trim();
+    const apellidoEnt = (entrenador.apellido || '').trim();
+    const emailEnt = (entrenador.email_principal || '').trim();
 
-    if (!inputNombre.value.trim()) inputNombre.value = entrenador.nombre || '';
-    if (!inputApellido.value.trim()) inputApellido.value = entrenador.apellido || '';
-    if (!inputEmail.value.trim() && entrenador.email_principal) 
+    if (!inputNombre.value.trim() || inputNombre.value.trim() === (autocompletadoEntrenador?.nombre || '')) 
     {
-        inputEmail.value = entrenador.email_principal;
+        inputNombre.value = nombreEnt;
     }
+    if (!inputApellido.value.trim() || inputApellido.value.trim() === (autocompletadoEntrenador?.apellido || '')) 
+    {
+        inputApellido.value = apellidoEnt;
+    }
+    if ((!inputEmail.value.trim() || inputEmail.value.trim() === (autocompletadoEntrenador?.email || '')) && emailEnt) 
+    {
+        inputEmail.value = emailEnt;
+    }
+
+    autocompletadoEntrenador = {
+        nombre: nombreEnt,
+        apellido: apellidoEnt,
+        email: emailEnt,
+    };
 }
 
 function poblarSelectEntrenadores(idEntrenadorActual = null, idUsuarioEditando = null) 
@@ -234,6 +263,7 @@ async function cargarUsuarios()
 async function abrirModal(datos = null) 
 {
     formUsuario.reset();
+    autocompletadoEntrenador = null;
     await cargarCatalogos();
 
     if (datos) 

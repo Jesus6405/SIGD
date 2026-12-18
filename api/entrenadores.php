@@ -145,6 +145,139 @@ function validarUsuarioParaVincular(PDO $pdo, ?int $idUsuario, ?int $idEntrenado
     return null;
 }
 
+// Obtiene el correo principal efectivo a partir del arreglo de emails enviado en el formulario.
+function obtenerEmailPrincipalPayload(array $emails): ?string
+{
+    $primeroValido = null;
+    foreach ($emails as $eml) 
+    {
+        $correo = trim((string)($eml['email'] ?? ''));
+        if ($correo === '') 
+        {
+            continue;
+        }
+        if ($primeroValido === null) 
+        {
+            $primeroValido = $correo;
+        }
+        if (!empty($eml['es_principal'])) 
+        {
+            return $correo;
+        }
+    }
+
+    return $primeroValido;
+}
+
+// Verifica que el correo principal del entrenador no colisione con otra cuenta en usuarios.
+function validarEmailUnicoParaUsuarioVinculado(PDO $pdo, ?int $idUsuarioObjetivo, ?string $emailPrincipal): ?string
+{
+    if ($idUsuarioObjetivo === null || $emailPrincipal === null) 
+    {
+        return null;
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT id_usuario
+         FROM usuarios
+         WHERE email = :email AND id_usuario != :id_usr
+         LIMIT 1"
+    );
+    $stmt->execute([
+        ':email'  => $emailPrincipal,
+        ':id_usr' => $idUsuarioObjetivo,
+    ]);
+
+    if ($stmt->fetch()) 
+    {
+        return 'El correo principal del entrenador ya está registrado en otra cuenta de usuario';
+    }
+
+    return null;
+}
+
+// Vincula o desvincula un usuario evitando que el trigger inverso sobrescriba al entrenador recién guardado.
+function asignarEntrenadorAUsuario(PDO $pdo, int $idUsuario, ?int $idEntrenador): void
+{
+    $pdo->exec("SET @sigd_sync_origen = 'entrenador'");
+    try 
+    {
+        if ($idEntrenador === null) 
+        {
+            $stmt = $pdo->prepare("UPDATE usuarios SET id_entrenador = NULL WHERE id_usuario = :id_usr");
+            $stmt->execute([':id_usr' => $idUsuario]);
+        } 
+        else 
+        {
+            $stmt = $pdo->prepare(
+                "UPDATE usuarios SET id_entrenador = :id_ent WHERE id_usuario = :id_usr AND borrado_en IS NULL"
+            );
+            $stmt->execute([
+                ':id_ent' => $idEntrenador,
+                ':id_usr' => $idUsuario,
+            ]);
+        }
+    } 
+    finally 
+    {
+        $pdo->exec("SET @sigd_sync_origen = NULL");
+    }
+}
+
+// Sincroniza nombre, apellido y correo principal desde el entrenador hacia su usuario vinculado activo.
+function sincronizarUsuarioVinculadoDesdeEntrenador(PDO $pdo, int $idEntrenador, string $nombre, string $apellido, int $idUsuarioSesion): bool
+{
+    $stmtUsrSync = $pdo->prepare(
+        "SELECT id_usuario, nombre, apellido, email
+         FROM usuarios
+         WHERE id_entrenador = :id AND borrado_en IS NULL
+         LIMIT 1"
+    );
+    $stmtUsrSync->execute([':id' => $idEntrenador]);
+    $usrSync = $stmtUsrSync->fetch();
+
+    if (!$usrSync) 
+    {
+        return false;
+    }
+
+    $stmtEmlPrincipal = $pdo->prepare(
+        "SELECT email
+         FROM emails_entrenador
+         WHERE id_entrenador = :id AND borrado_en IS NULL
+         ORDER BY es_principal DESC, id_email_entrenador ASC
+         LIMIT 1"
+    );
+    $stmtEmlPrincipal->execute([':id' => $idEntrenador]);
+    $emailPrincipal = $stmtEmlPrincipal->fetchColumn();
+    $emailPrincipal = is_string($emailPrincipal) && $emailPrincipal !== '' ? $emailPrincipal : null;
+
+    $difiereDatos = trim((string)$usrSync['nombre']) !== $nombre
+        || trim((string)$usrSync['apellido']) !== $apellido
+        || ($emailPrincipal !== null && trim((string)$usrSync['email']) !== $emailPrincipal);
+
+    if (!$difiereDatos) 
+    {
+        return false;
+    }
+
+    $idUsrSync = (int)$usrSync['id_usuario'];
+    $stmtSyncProc = $pdo->prepare("CALL sp_sincronizar_usuario_desde_entrenador(:id_ent)");
+    $stmtSyncProc->execute([':id_ent' => $idEntrenador]);
+    $stmtSyncProc->closeCursor();
+
+    registrarLog($pdo, $idUsuarioSesion, 'usuarios', $idUsrSync, 'UPDATE');
+
+    if ($idUsrSync === $idUsuarioSesion) 
+    {
+        $_SESSION['usuario']['nombre'] = $nombre;
+        $_SESSION['usuario']['apellido'] = $apellido;
+        return true;
+    }
+
+    return false;
+}
+
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 // Proteger endpoints según permisos dinámicos del módulo entrenadores
@@ -164,7 +297,7 @@ try
                 requerirPermiso($pdo, 'usuarios', true);
 
                 $usuarios = $pdo->query(
-                    "SELECT u.id_usuario, u.usuario, u.nombre, u.apellido, u.id_entrenador,
+                    "SELECT u.id_usuario, u.usuario, u.nombre, u.apellido, u.email, u.id_entrenador,
                             r.nombre AS rol_nombre
                      FROM usuarios u
                      INNER JOIN roles_usuario r ON u.id_rol_usuario = r.id_rol_usuario
@@ -296,6 +429,15 @@ try
                 }
             }
 
+            $emailPrincipal = obtenerEmailPrincipalPayload((array)($data['emails'] ?? []));
+            $errorEmailUsuario = validarEmailUnicoParaUsuarioVinculado($pdo, $idUsuarioVinculado, $emailPrincipal);
+            if ($errorEmailUsuario !== null) 
+            {
+                http_response_code(409);
+                echo json_encode(['error' => $errorEmailUsuario]);
+                exit;
+            }
+
             $pdo->beginTransaction();
 
             $stmt = $pdo->prepare(
@@ -357,21 +499,22 @@ try
                 }
             }
 
-            // Vincular opcionalmente una cuenta de usuario disponible
+            // Vincular opcionalmente una cuenta de usuario disponible y sincronizar campos comunes
+            $sesionActualizada = false;
             if ($idUsuarioVinculado !== null) 
             {
-                $stmtLink = $pdo->prepare(
-                    "UPDATE usuarios SET id_entrenador = :id_ent WHERE id_usuario = :id_usr AND borrado_en IS NULL"
-                );
-                $stmtLink->execute([
-                    ':id_ent' => $id_entrenador,
-                    ':id_usr' => $idUsuarioVinculado,
-                ]);
+                asignarEntrenadorAUsuario($pdo, $idUsuarioVinculado, $id_entrenador);
                 registrarLog($pdo, $id_usuario_sesion, 'usuarios', $idUsuarioVinculado, 'UPDATE');
 
                 if ($idUsuarioVinculado === $id_usuario_sesion) 
                 {
                     $_SESSION['usuario']['id_entrenador'] = $id_entrenador;
+                    $sesionActualizada = true;
+                }
+
+                if (sincronizarUsuarioVinculadoDesdeEntrenador($pdo, $id_entrenador, $nombre, $apellido, $id_usuario_sesion)) 
+                {
+                    $sesionActualizada = true;
                 }
             }
 
@@ -379,7 +522,11 @@ try
 
             $pdo->commit();
             http_response_code(201);
-            echo json_encode(['mensaje' => 'Entrenador registrado con éxito', 'id' => $id_entrenador]);
+            echo json_encode([
+                'mensaje'            => 'Entrenador registrado con éxito',
+                'id'                 => $id_entrenador,
+                'sesion_actualizada' => $sesionActualizada,
+            ]);
             break;
 
         // Actualizar
@@ -447,6 +594,27 @@ try
                 {
                     http_response_code(409);
                     echo json_encode(['error' => $errorUsuario]);
+                    exit;
+                }
+            }
+
+            $idUsuarioEfectivo = $idUsuarioVinculado;
+            if (!$gestionarUsuario) 
+            {
+                $stmtUsrEfectivo = $pdo->prepare("SELECT id_usuario FROM usuarios WHERE id_entrenador = :id AND borrado_en IS NULL LIMIT 1");
+                $stmtUsrEfectivo->execute([':id' => $id]);
+                $usrEfectivoRow = $stmtUsrEfectivo->fetch();
+                $idUsuarioEfectivo = $usrEfectivoRow ? (int)$usrEfectivoRow['id_usuario'] : null;
+            }
+
+            if (isset($data['emails']) && is_array($data['emails'])) 
+            {
+                $emailPrincipal = obtenerEmailPrincipalPayload($data['emails']);
+                $errorEmailUsuario = validarEmailUnicoParaUsuarioVinculado($pdo, $idUsuarioEfectivo, $emailPrincipal);
+                if ($errorEmailUsuario !== null) 
+                {
+                    http_response_code(409);
+                    echo json_encode(['error' => $errorEmailUsuario]);
                     exit;
                 }
             }
@@ -723,8 +891,7 @@ try
                 {
                     if ($idUsuarioActual !== null) 
                     {
-                        $pdo->prepare("UPDATE usuarios SET id_entrenador = NULL WHERE id_usuario = :id_usr")
-                            ->execute([':id_usr' => $idUsuarioActual]);
+                        asignarEntrenadorAUsuario($pdo, $idUsuarioActual, null);
                         registrarLog($pdo, $id_usuario_sesion, 'usuarios', $idUsuarioActual, 'UPDATE');
 
                         if ($idUsuarioActual === $id_usuario_sesion) 
@@ -736,8 +903,7 @@ try
 
                     if ($idUsuarioVinculado !== null) 
                     {
-                        $pdo->prepare("UPDATE usuarios SET id_entrenador = :id_ent WHERE id_usuario = :id_usr AND borrado_en IS NULL")
-                            ->execute([':id_ent' => $id, ':id_usr' => $idUsuarioVinculado]);
+                        asignarEntrenadorAUsuario($pdo, $idUsuarioVinculado, $id);
                         registrarLog($pdo, $id_usuario_sesion, 'usuarios', $idUsuarioVinculado, 'UPDATE');
 
                         if ($idUsuarioVinculado === $id_usuario_sesion) 
@@ -749,31 +915,10 @@ try
                 }
             }
 
-            // Sincronizar campos comunes (nombre, apellido) hacia el usuario vinculado activo (si existe)
-            $stmtUsrSync = $pdo->prepare(
-                "SELECT id_usuario, nombre, apellido
-                 FROM usuarios
-                 WHERE id_entrenador = :id AND borrado_en IS NULL
-                 LIMIT 1"
-            );
-            $stmtUsrSync->execute([':id' => $id]);
-            $usrSync = $stmtUsrSync->fetch();
-
-            if ($usrSync && (trim((string)$usrSync['nombre']) !== $nombre || trim((string)$usrSync['apellido']) !== $apellido)) 
+            // Sincronizar campos comunes (nombre, apellido y correo principal) hacia el usuario vinculado activo
+            if (sincronizarUsuarioVinculadoDesdeEntrenador($pdo, $id, $nombre, $apellido, $id_usuario_sesion)) 
             {
-                $idUsrSync = (int)$usrSync['id_usuario'];
-                $stmtSyncProc = $pdo->prepare("CALL sp_sincronizar_usuario_desde_entrenador(:id_ent)");
-                $stmtSyncProc->execute([':id_ent' => $id]);
-                $stmtSyncProc->closeCursor();
-
-                registrarLog($pdo, $id_usuario_sesion, 'usuarios', $idUsrSync, 'UPDATE');
-
-                if ($idUsrSync === $id_usuario_sesion) 
-                {
-                    $_SESSION['usuario']['nombre'] = $nombre;
-                    $_SESSION['usuario']['apellido'] = $apellido;
-                    $sesionActualizada = true;
-                }
+                $sesionActualizada = true;
             }
 
             registrarLog($pdo, $id_usuario_sesion, 'entrenadores', $id, 'UPDATE');

@@ -331,6 +331,105 @@ CREATE TABLE logs_auditoria (
 
 DELIMITER //
 
+DROP PROCEDURE IF EXISTS sp_sincronizar_entrenador_desde_usuario //
+CREATE PROCEDURE sp_sincronizar_entrenador_desde_usuario(
+    IN p_id_entrenador INT,
+    IN p_nombre VARCHAR(50),
+    IN p_apellido VARCHAR(50),
+    IN p_email VARCHAR(100)
+)
+BEGIN
+    DECLARE v_entrenador_activo TINYINT(1) DEFAULT 0;
+    DECLARE v_id_email_existente INT DEFAULT NULL;
+    DECLARE v_es_principal_existente TINYINT(1) DEFAULT 0;
+    DECLARE v_hay_principal TINYINT(1) DEFAULT 0;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+
+    IF p_id_entrenador IS NOT NULL
+        AND (@sigd_sync_origen IS NULL OR @sigd_sync_origen <> 'entrenador') THEN
+
+        SELECT COUNT(*)
+          INTO v_entrenador_activo
+        FROM entrenadores
+        WHERE id_entrenador = p_id_entrenador
+          AND borrado_en IS NULL;
+
+        IF v_entrenador_activo > 0 THEN
+            UPDATE entrenadores
+            SET nombre = p_nombre,
+                apellido = p_apellido
+            WHERE id_entrenador = p_id_entrenador
+              AND borrado_en IS NULL
+              AND (
+                  NOT (nombre <=> p_nombre)
+                  OR NOT (apellido <=> p_apellido)
+              );
+
+            IF p_email IS NOT NULL AND TRIM(p_email) <> '' THEN
+                SELECT id_email_entrenador, es_principal
+                  INTO v_id_email_existente, v_es_principal_existente
+                FROM emails_entrenador
+                WHERE id_entrenador = p_id_entrenador
+                  AND borrado_en IS NULL
+                  AND LOWER(email) = LOWER(p_email)
+                ORDER BY es_principal DESC, id_email_entrenador ASC
+                LIMIT 1;
+
+                IF v_id_email_existente IS NOT NULL THEN
+                    UPDATE emails_entrenador
+                    SET es_principal = 0
+                    WHERE id_entrenador = p_id_entrenador
+                      AND borrado_en IS NULL
+                      AND id_email_entrenador <> v_id_email_existente
+                      AND es_principal = 1;
+
+                    IF v_es_principal_existente = 0 THEN
+                        UPDATE emails_entrenador
+                        SET es_principal = 1
+                        WHERE id_email_entrenador = v_id_email_existente;
+                    END IF;
+                ELSE
+                    SELECT COUNT(*)
+                      INTO v_hay_principal
+                    FROM emails_entrenador
+                    WHERE id_entrenador = p_id_entrenador
+                      AND borrado_en IS NULL
+                      AND es_principal = 1;
+
+                    IF v_hay_principal > 0 THEN
+                        UPDATE emails_entrenador
+                        SET borrado_en = NOW(),
+                            es_principal = 0
+                        WHERE id_entrenador = p_id_entrenador
+                          AND borrado_en IS NULL
+                          AND es_principal = 1;
+                    END IF;
+
+                    INSERT INTO emails_entrenador (id_entrenador, email, tipo, es_principal)
+                    VALUES (p_id_entrenador, p_email, 'Personal', 1);
+                END IF;
+            END IF;
+        END IF;
+    END IF;
+END //
+
+DROP TRIGGER IF EXISTS trg_usuarios_after_insert_sync_entrenador //
+CREATE TRIGGER trg_usuarios_after_insert_sync_entrenador
+AFTER INSERT ON usuarios
+FOR EACH ROW
+BEGIN
+    IF NEW.id_entrenador IS NOT NULL
+        AND NEW.borrado_en IS NULL
+        AND (@sigd_sync_origen IS NULL OR @sigd_sync_origen <> 'entrenador') THEN
+        CALL sp_sincronizar_entrenador_desde_usuario(
+            NEW.id_entrenador,
+            NEW.nombre,
+            NEW.apellido,
+            NEW.email
+        );
+    END IF;
+END //
+
 DROP TRIGGER IF EXISTS trg_usuarios_after_update_sync_entrenador //
 CREATE TRIGGER trg_usuarios_after_update_sync_entrenador
 AFTER UPDATE ON usuarios
@@ -338,19 +437,20 @@ FOR EACH ROW
 BEGIN
     IF NEW.id_entrenador IS NOT NULL
         AND NEW.borrado_en IS NULL
+        AND (@sigd_sync_origen IS NULL OR @sigd_sync_origen <> 'entrenador')
         AND (
-            NOT (NEW.nombre <=> OLD.nombre)
+            NOT (NEW.id_entrenador <=> OLD.id_entrenador)
+            OR NOT (NEW.nombre <=> OLD.nombre)
             OR NOT (NEW.apellido <=> OLD.apellido)
+            OR NOT (NEW.email <=> OLD.email)
+            OR OLD.borrado_en IS NOT NULL
         ) THEN
-        UPDATE entrenadores
-        SET nombre = NEW.nombre,
-            apellido = NEW.apellido
-        WHERE id_entrenador = NEW.id_entrenador
-          AND borrado_en IS NULL
-          AND (
-              NOT (nombre <=> NEW.nombre)
-              OR NOT (apellido <=> NEW.apellido)
-          );
+        CALL sp_sincronizar_entrenador_desde_usuario(
+            NEW.id_entrenador,
+            NEW.nombre,
+            NEW.apellido,
+            NEW.email
+        );
     END IF;
 END //
 
@@ -359,8 +459,15 @@ CREATE PROCEDURE sp_sincronizar_usuario_desde_entrenador(IN p_id_entrenador INT)
 BEGIN
     DECLARE v_nombre VARCHAR(50);
     DECLARE v_apellido VARCHAR(50);
+    DECLARE v_email_principal VARCHAR(100) DEFAULT NULL;
     DECLARE v_encontrado TINYINT(1) DEFAULT 0;
-    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_encontrado = 0;
+    DECLARE v_origen_previo VARCHAR(30) DEFAULT NULL;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        SET @sigd_sync_origen = v_origen_previo;
+        RESIGNAL;
+    END;
 
     SELECT 1, nombre, apellido
       INTO v_encontrado, v_nombre, v_apellido
@@ -370,15 +477,30 @@ BEGIN
     LIMIT 1;
 
     IF v_encontrado = 1 THEN
+        SELECT email
+          INTO v_email_principal
+        FROM emails_entrenador
+        WHERE id_entrenador = p_id_entrenador
+          AND borrado_en IS NULL
+        ORDER BY es_principal DESC, id_email_entrenador ASC
+        LIMIT 1;
+
+        SET v_origen_previo = @sigd_sync_origen;
+        SET @sigd_sync_origen = 'entrenador';
+
         UPDATE usuarios
         SET nombre = v_nombre,
-            apellido = v_apellido
+            apellido = v_apellido,
+            email = COALESCE(v_email_principal, email)
         WHERE id_entrenador = p_id_entrenador
           AND borrado_en IS NULL
           AND (
               NOT (nombre <=> v_nombre)
               OR NOT (apellido <=> v_apellido)
+              OR (v_email_principal IS NOT NULL AND NOT (email <=> v_email_principal))
           );
+
+        SET @sigd_sync_origen = v_origen_previo;
     END IF;
 END //
 

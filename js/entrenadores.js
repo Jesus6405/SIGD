@@ -9,6 +9,7 @@ const listaTelefonos = document.getElementById('lista-telefonos');
 const listaEmails = document.getElementById('lista-emails');
 
 let usuariosCache = [];
+let autocompletadoUsuario = null;
 
 function obtenerSelectUsuario() 
 {
@@ -21,6 +22,7 @@ document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModa
 document.getElementById('btn-cancelar').addEventListener('click', cerrarModal);
 document.getElementById('btn-add-tel').addEventListener('click', () => agregarFilaTelefono());
 document.getElementById('btn-add-eml').addEventListener('click', () => agregarFilaEmail());
+obtenerSelectUsuario()?.addEventListener('change', autocompletarDatosDesdeUsuario);
 formEntrenador.addEventListener('submit', guardarEntrenador);
 
 // Restringir a solo dígitos los campos marcados con .solo-digitos (cédula, código de área y número)
@@ -149,6 +151,122 @@ function poblarSelectUsuarios(idUsuarioActual = null, idEntrenadorEditando = nul
     }
 }
 
+function aplicarEmailPrincipalDesdeUsuario(emailUsuario) 
+{
+    const filas = Array.from(listaEmails.querySelectorAll('.dynamic-row'));
+    const emailPrevio = autocompletadoUsuario?.email || '';
+
+    if (!emailUsuario) 
+    {
+        if (emailPrevio) 
+        {
+            const filaAuto = filas.find(
+                (row) => row.dataset.autoUsuario === '1'
+                    && row.querySelector('.eml-email').value.trim().toLowerCase() === emailPrevio.toLowerCase()
+            );
+            if (filaAuto) 
+            {
+                filaAuto.querySelector('.eml-email').value = '';
+                delete filaAuto.dataset.autoUsuario;
+            }
+        }
+        return;
+    }
+
+    const filaExistente = filas.find(
+        (row) => row.querySelector('.eml-email').value.trim().toLowerCase() === emailUsuario.toLowerCase()
+    );
+    if (filaExistente) 
+    {
+        filaExistente.querySelector('.eml-principal').checked = true;
+        return;
+    }
+
+    if (emailPrevio) 
+    {
+        const filaAuto = filas.find(
+            (row) => row.dataset.autoUsuario === '1'
+                && row.querySelector('.eml-email').value.trim().toLowerCase() === emailPrevio.toLowerCase()
+        );
+        if (filaAuto) 
+        {
+            filaAuto.querySelector('.eml-email').value = emailUsuario;
+            filaAuto.querySelector('.eml-principal').checked = true;
+            return;
+        }
+    }
+
+    const filasVacias = filas.filter((row) => row.querySelector('.eml-email').value.trim() === '');
+    const filaVacia = filasVacias.find((row) => row.querySelector('.eml-principal').checked) || filasVacias[0];
+    if (filaVacia) 
+    {
+        filaVacia.querySelector('.eml-email').value = emailUsuario;
+        filaVacia.querySelector('.eml-principal').checked = true;
+        filaVacia.dataset.autoUsuario = '1';
+        return;
+    }
+
+    agregarFilaEmail(null, emailUsuario, 'Personal', 1);
+    const nuevaFila = listaEmails.lastElementChild;
+    if (nuevaFila) 
+    {
+        nuevaFila.dataset.autoUsuario = '1';
+    }
+}
+
+function autocompletarDatosDesdeUsuario() 
+{
+    const selectUsuario = obtenerSelectUsuario();
+    if (!selectUsuario) return;
+
+    const idUsuario = selectUsuario.value ? Number(selectUsuario.value) : null;
+    const inputNombre = document.getElementById('nombre');
+    const inputApellido = document.getElementById('apellido');
+
+    if (!idUsuario) 
+    {
+        if (autocompletadoUsuario) 
+        {
+            if (inputNombre.value.trim() === autocompletadoUsuario.nombre) inputNombre.value = '';
+            if (inputApellido.value.trim() === autocompletadoUsuario.apellido) inputApellido.value = '';
+            aplicarEmailPrincipalDesdeUsuario('');
+            autocompletadoUsuario = null;
+        }
+        return;
+    }
+
+    const usr = usuariosCache.find((u) => Number(u.id_usuario) === idUsuario);
+    if (!usr) return;
+
+    const nombreUsr = (usr.nombre || '').trim();
+    const apellidoUsr = (usr.apellido || '').trim();
+    const emailUsr = (usr.email || '').trim();
+
+    if (!inputNombre.value.trim() || inputNombre.value.trim() === (autocompletadoUsuario?.nombre || '')) 
+    {
+        inputNombre.value = nombreUsr;
+    }
+    if (!inputApellido.value.trim() || inputApellido.value.trim() === (autocompletadoUsuario?.apellido || '')) 
+    {
+        inputApellido.value = apellidoUsr;
+    }
+
+    const esCreacion = !document.getElementById('id_entrenador').value;
+    const tieneSoloFilaVacia = Array.from(listaEmails.querySelectorAll('.dynamic-row')).every(
+        (row) => row.querySelector('.eml-email').value.trim() === ''
+    );
+    if (esCreacion || tieneSoloFilaVacia || autocompletadoUsuario) 
+    {
+        aplicarEmailPrincipalDesdeUsuario(emailUsr);
+    }
+
+    autocompletadoUsuario = {
+        nombre: nombreUsr,
+        apellido: apellidoUsr,
+        email: emailUsr,
+    };
+}
+
 // Cargar listado general
 async function cargarEntrenadores() 
 {
@@ -265,6 +383,7 @@ async function abrirModal(datos = null)
     formEntrenador.reset();
     listaTelefonos.innerHTML = '';
     listaEmails.innerHTML = '';
+    autocompletadoUsuario = null;
 
     await cargarCatalogos();
 
