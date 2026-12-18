@@ -131,6 +131,16 @@ function validarDatosPago(array $data, bool $esCreacion): ?string
     return null;
 }
 
+// Escapa comodines de LIKE usando backslash como carácter de escape.
+function escaparLikePagos(string $texto): string
+{
+    return strtr($texto, [
+        '\\' => '\\\\',
+        '%'  => '\\%',
+        '_'  => '\\_',
+    ]);
+}
+
 // Verifica que jugador, concepto, moneda y método existan y estén activos.
 function validarReferenciasPago(PDO $pdo, int $idJugador, int $idConcepto, int $idMoneda, int $idMetodo): ?string
 {
@@ -469,6 +479,32 @@ try
                 {
                     $condiciones[] = 'MONTH(p.fecha_pago) = :mes';
                     $params[':mes'] = $mes;
+                }
+
+                $busqueda = trim((string)($_GET['busqueda'] ?? ''));
+                if ($busqueda !== '') 
+                {
+                    $patron = '%' . escaparLikePagos(mb_substr($busqueda, 0, 100)) . '%';
+                    $camposBusqueda = [
+                        'j.nombre',
+                        'j.apellido',
+                        "CONCAT(j.nombre, ' ', j.apellido)",
+                        'j.dni',
+                        "CONCAT(j.nacionalidad, '-', j.dni)",
+                        'cp.nombre',
+                        'mp.nombre',
+                        'm.codigo',
+                        'p.referencia',
+                        'CAST(p.monto AS CHAR)',
+                    ];
+                    $orParts = [];
+                    foreach ($camposBusqueda as $idx => $campoSql) 
+                    {
+                        $ph = ':busq_' . $idx;
+                        $orParts[] = "{$campoSql} LIKE {$ph} ESCAPE '\\\\'";
+                        $params[$ph] = $patron;
+                    }
+                    $condiciones[] = '(' . implode(' OR ', $orParts) . ')';
                 }
 
                 $whereSql = implode(' AND ', $condiciones);

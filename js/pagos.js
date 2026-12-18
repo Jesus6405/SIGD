@@ -22,6 +22,7 @@ const alertaCuota = document.getElementById('alerta-cuota-pendiente');
 const alertaCuotaTitulo = document.getElementById('alerta-cuota-titulo');
 const alertaCuotaTexto = document.getElementById('alerta-cuota-texto');
 const btnAplicarCuota = document.getElementById('btn-aplicar-cuota');
+const filtroBusqueda = document.getElementById('filtro-busqueda');
 const filtroMes = document.getElementById('filtro-mes');
 const filtroAnio = document.getElementById('filtro-anio');
 const btnMesActual = document.getElementById('btn-mes-actual');
@@ -30,12 +31,20 @@ const btnLimpiarFiltro = document.getElementById('btn-limpiar-filtro');
 let catalogosCache = { jugadores: [], conceptos: [], monedas: [], metodos: [] };
 let planPendienteActual = null;
 let consultaCuotaSeq = 0;
+let timerBusqueda = null;
 
 // Event Listeners
 document.getElementById('btn-nuevo')?.addEventListener('click', () => abrirModal());
 document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModal);
 document.getElementById('btn-cancelar').addEventListener('click', cerrarModal);
 formPago.addEventListener('submit', guardarPago);
+filtroBusqueda.addEventListener('input', () => {
+    clearTimeout(timerBusqueda);
+    const delay = filtroBusqueda.value.trim() === '' ? 0 : 250;
+    timerBusqueda = setTimeout(() => {
+        aplicarCambioFiltro();
+    }, delay);
+});
 filtroMes.addEventListener('change', aplicarCambioFiltro);
 filtroAnio.addEventListener('change', aplicarCambioFiltro);
 btnMesActual.addEventListener('click', seleccionarMesActual);
@@ -320,7 +329,7 @@ async function verificarPlanCuotasPendiente()
 
 function hayFiltroActivo() 
 {
-    return Boolean(filtroMes.value || filtroAnio.value);
+    return Boolean(filtroBusqueda.value.trim() || filtroMes.value || filtroAnio.value);
 }
 
 function actualizarControlesFiltro() 
@@ -411,6 +420,8 @@ function seleccionarMesActual()
 
 function limpiarFiltros() 
 {
+    clearTimeout(timerBusqueda);
+    filtroBusqueda.value = '';
     filtroMes.value = '';
     filtroAnio.value = '';
     aplicarCambioFiltro();
@@ -419,12 +430,17 @@ function limpiarFiltros()
 function actualizarResumenPagos(pagos) 
 {
     const periodo = describirPeriodoActivo();
-    const prefijoPeriodo = periodo ? `[${periodo}] ` : '';
+    const busqueda = filtroBusqueda.value.trim();
+    const etiquetas = [
+        periodo,
+        busqueda ? `Búsqueda: "${busqueda}"` : '',
+    ].filter(Boolean);
+    const prefijoFiltro = etiquetas.length > 0 ? `[${etiquetas.join(' · ')}] ` : '';
 
     if (!Array.isArray(pagos) || pagos.length === 0) 
     {
-        resumenPagos.textContent = periodo
-            ? `${prefijoPeriodo}0 pagos registrados en este período.`
+        resumenPagos.textContent = etiquetas.length > 0
+            ? `${prefijoFiltro}0 pagos encontrados con los filtros aplicados.`
             : '0 pagos registrados.';
         return;
     }
@@ -444,15 +460,17 @@ function actualizarResumenPagos(pagos)
         .map(([codigo, info]) => `${codigo}: ${info.simbolo} ${formatearMonto(info.total, 2)}`.trim())
         .join(' · ');
 
-    resumenPagos.textContent = `${prefijoPeriodo}${pagos.length} ${pagos.length === 1 ? 'pago registrado' : 'pagos registrados'} · ${resumenMonedas}`;
+    resumenPagos.textContent = `${prefijoFiltro}${pagos.length} ${pagos.length === 1 ? 'pago registrado' : 'pagos registrados'} · ${resumenMonedas}`;
 }
 
-// Cargar listado general (aplicando filtro por mes y año si está seleccionado)
+// Cargar listado general (aplicando búsqueda y filtro por mes/año si están activos)
 async function cargarPagos() 
 {
     try 
     {
         const params = new URLSearchParams();
+        const busqueda = filtroBusqueda.value.trim();
+        if (busqueda) params.set('busqueda', busqueda);
         if (filtroMes.value) params.set('mes', filtroMes.value);
         if (filtroAnio.value) params.set('anio', filtroAnio.value);
         const query = params.toString() ? `?${params.toString()}` : '';
@@ -468,7 +486,7 @@ async function cargarPagos()
         {
             actualizarResumenPagos([]);
             const msgVacio = hayFiltroActivo()
-                ? 'No hay pagos registrados para el período seleccionado.'
+                ? 'No hay pagos que coincidan con los filtros seleccionados.'
                 : 'No hay registros activos.';
             tablaPagos.innerHTML = `<tr><td colspan="7" class="text-center">${msgVacio}</td></tr>`;
             return;
