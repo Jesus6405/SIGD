@@ -14,7 +14,8 @@ Aplicación web para la administración de un club deportivo: representantes, ju
 
 | Módulo | Clave | Vista | API | Permisos iniciales |
 |---|---|---|---|---|
-| Representantes | `representantes` | `index.html` | `api/representantes.php` | Admin (total), Asistente (gestión), Entrenador (consulta) |
+| Inicio (Dashboard) | — | `index.html` | `api/dashboard.php` | Todos los autenticados (según sus módulos permitidos) |
+| Representantes | `representantes` | `representantes.html` | `api/representantes.php` | Admin (total), Asistente (gestión), Entrenador (consulta) |
 | Jugadores | `jugadores` | `jugadores.html` | `api/jugadores.php` | Admin (total), Asistente (gestión), Entrenador (consulta) |
 | Entrenadores | `entrenadores` | `entrenadores.html` | `api/entrenadores.php` | Admin (total), Asistente y Entrenador (consulta) |
 | Categorías | `categorias` | `categorias.html` | `api/categorias.php` | Admin (total), Asistente y Entrenador (consulta) |
@@ -76,3 +77,4 @@ Los permisos son dinámicos por rol y módulo (`modulos` + `rol_modulo`): desde 
 - Borrado lógico (`borrado_en`) en todas las entidades.
 - Registro de auditoría de operaciones (`logs_auditoria`) y de accesos (`logs_acceso`).
 - Sincronización de nombre y apellido entre un usuario y su entrenador vinculado mediante un trigger y un procedimiento almacenado.
+- Dashboard inicial (`index.html`) respaldado por funciones almacenadas en MySQL para las métricas de los módulos permitidos.

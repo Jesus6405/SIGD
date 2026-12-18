@@ -51,12 +51,11 @@ function construirDatosSesionUsuario(PDO $pdo, int $idUsuario): ?array
 
     $accesoTotal = !empty($user['acceso_total']);
     $permisos = [];
-    $rutaInicio = null;
 
     if ($accesoTotal) 
     {
         $stmtMod = $pdo->query(
-            "SELECT clave, ruta
+            "SELECT clave
              FROM modulos
              WHERE borrado_en IS NULL
              ORDER BY orden ASC, id_modulo ASC"
@@ -67,16 +66,12 @@ function construirDatosSesionUsuario(PDO $pdo, int $idUsuario): ?array
                 'leer'     => true,
                 'escribir' => true,
             ];
-            if ($rutaInicio === null) 
-            {
-                $rutaInicio = $mod['ruta'];
-            }
         }
     } 
     else 
     {
         $stmtPerm = $pdo->prepare(
-            "SELECT m.clave, m.ruta, rm.puede_escribir
+            "SELECT m.clave, rm.puede_escribir
              FROM rol_modulo rm
              INNER JOIN modulos m ON rm.id_modulo = m.id_modulo
              WHERE rm.id_rol_usuario = :id_rol
@@ -91,10 +86,6 @@ function construirDatosSesionUsuario(PDO $pdo, int $idUsuario): ?array
                 'leer'     => true,
                 'escribir' => !empty($perm['puede_escribir']),
             ];
-            if ($rutaInicio === null) 
-            {
-                $rutaInicio = $perm['ruta'];
-            }
         }
     }
 
@@ -108,7 +99,7 @@ function construirDatosSesionUsuario(PDO $pdo, int $idUsuario): ?array
         'acceso_total'   => $accesoTotal,
         'id_entrenador'  => $user['id_entrenador'] !== null ? (int)$user['id_entrenador'] : null,
         'permisos'       => $permisos,
-        'ruta_inicio'    => $rutaInicio,
+        'ruta_inicio'    => 'index.html',
     ];
 }
 

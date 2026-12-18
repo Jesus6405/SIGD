@@ -382,6 +382,150 @@ BEGIN
     END IF;
 END //
 
+-- Funciones almacenadas para métricas simples del dashboard inicial
+
+DROP FUNCTION IF EXISTS fn_contar_jugadores_total //
+CREATE FUNCTION fn_contar_jugadores_total()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_total
+    FROM jugadores
+    WHERE borrado_en IS NULL;
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_jugadores_activos //
+CREATE FUNCTION fn_contar_jugadores_activos()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_total
+    FROM jugadores j
+    INNER JOIN estados_jugador e ON j.id_estado_jugador = e.id_estado_jugador
+    WHERE j.borrado_en IS NULL
+      AND e.borrado_en IS NULL
+      AND LOWER(e.nombre) = 'activo';
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_representantes //
+CREATE FUNCTION fn_contar_representantes()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_total
+    FROM representantes
+    WHERE borrado_en IS NULL;
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_entrenadores //
+CREATE FUNCTION fn_contar_entrenadores()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_total
+    FROM entrenadores
+    WHERE borrado_en IS NULL;
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_categorias //
+CREATE FUNCTION fn_contar_categorias()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_total
+    FROM categorias
+    WHERE borrado_en IS NULL;
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_material_buen_estado //
+CREATE FUNCTION fn_contar_material_buen_estado()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COALESCE(SUM(cantidad_buen_estado), 0) INTO v_total
+    FROM material_deportivo
+    WHERE borrado_en IS NULL;
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_material_reemplazar //
+CREATE FUNCTION fn_contar_material_reemplazar()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COALESCE(SUM(cantidad_reemplazar), 0) INTO v_total
+    FROM material_deportivo
+    WHERE borrado_en IS NULL;
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_pagos_mes //
+CREATE FUNCTION fn_contar_pagos_mes(p_mes INT, p_anio INT)
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    DECLARE v_inicio DATETIME;
+    DECLARE v_fin DATETIME;
+
+    SET v_inicio = STR_TO_DATE(CONCAT(p_anio, '-', LPAD(p_mes, 2, '0'), '-01 00:00:00'), '%Y-%m-%d %H:%i:%s');
+    SET v_fin = DATE_ADD(v_inicio, INTERVAL 1 MONTH);
+
+    SELECT COUNT(*) INTO v_total
+    FROM pagos
+    WHERE borrado_en IS NULL
+      AND fecha_pago >= v_inicio
+      AND fecha_pago < v_fin;
+
+    RETURN COALESCE(v_total, 0);
+END //
+
+DROP FUNCTION IF EXISTS fn_total_recaudado_mes_moneda //
+CREATE FUNCTION fn_total_recaudado_mes_moneda(p_mes INT, p_anio INT, p_id_moneda INT)
+RETURNS DECIMAL(12, 2)
+READS SQL DATA
+BEGIN
+    DECLARE v_total DECIMAL(12, 2) DEFAULT 0.00;
+    DECLARE v_inicio DATETIME;
+    DECLARE v_fin DATETIME;
+
+    SET v_inicio = STR_TO_DATE(CONCAT(p_anio, '-', LPAD(p_mes, 2, '0'), '-01 00:00:00'), '%Y-%m-%d %H:%i:%s');
+    SET v_fin = DATE_ADD(v_inicio, INTERVAL 1 MONTH);
+
+    SELECT COALESCE(SUM(monto), 0.00) INTO v_total
+    FROM pagos
+    WHERE borrado_en IS NULL
+      AND id_moneda = p_id_moneda
+      AND fecha_pago >= v_inicio
+      AND fecha_pago < v_fin;
+
+    RETURN COALESCE(v_total, 0.00);
+END //
+
+DROP FUNCTION IF EXISTS fn_contar_usuarios //
+CREATE FUNCTION fn_contar_usuarios()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+    SELECT COUNT(*) INTO v_total
+    FROM usuarios
+    WHERE borrado_en IS NULL;
+    RETURN COALESCE(v_total, 0);
+END //
+
 DELIMITER ;
 
 -- Datos iniciales
@@ -392,7 +536,7 @@ INSERT INTO roles_usuario (nombre, descripcion, acceso_total) VALUES
 ('Asistente', 'Registro de cobranzas y actualización de datos de jugadores', FALSE);
 
 INSERT INTO modulos (clave, nombre, descripcion, ruta, orden) VALUES
-('representantes', 'Representantes', 'Representantes legales y sus datos de contacto', 'index.html', 1),
+('representantes', 'Representantes', 'Representantes legales y sus datos de contacto', 'representantes.html', 1),
 ('jugadores', 'Jugadores', 'Jugadores inscritos, categoría y estado', 'jugadores.html', 2),
 ('entrenadores', 'Entrenadores', 'Personal técnico y sus datos de contacto', 'entrenadores.html', 3),
 ('categorias', 'Categorías', 'Categorías deportivas y asignación del cuerpo técnico', 'categorias.html', 4),

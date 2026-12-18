@@ -738,6 +738,89 @@ body.app-body {
     color: #1d4ed8;
 }
 
+/* Dashboard inicial */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    border-top: 3px solid #2563eb;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 14px -4px rgba(15, 23, 42, 0.1);
+}
+
+.stat-card-green { border-top-color: #16a34a; }
+.stat-card-blue { border-top-color: #2563eb; }
+.stat-card-indigo { border-top-color: #4f46e5; }
+.stat-card-purple { border-top-color: #7c3aed; }
+.stat-card-amber { border-top-color: #d97706; }
+.stat-card-slate { border-top-color: #475569; }
+
+.stat-card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+
+.stat-card-value {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: #1a202c;
+    line-height: 1.15;
+    margin-bottom: 6px;
+}
+
+.stat-card-detail {
+    font-size: 0.8rem;
+    color: #64748b;
+    line-height: 1.35;
+}
+
+.dashboard-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+}
+
+.dashboard-panel-link {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.dashboard-panel-link:hover {
+    text-decoration: underline;
+}
+
+.dashboard-empty {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 32px;
+    text-align: center;
+    color: #475569;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
 @media (max-width: 768px) {
     .btn-sidebar-toggle {
         display: inline-flex;
@@ -770,6 +853,10 @@ body.app-body {
     }
 
     .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-panels {
         grid-template-columns: 1fr;
     }
 }
