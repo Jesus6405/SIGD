@@ -253,6 +253,16 @@ try
                 echo json_encode(['error' => 'Solo un rol con acceso total puede asignar un rol con acceso total']);
                 exit;
             }
+            if ($id === $id_usuario_sesion && $idRol !== (int)$usrActual['id_rol_usuario']) 
+            {
+                http_response_code(400);
+                echo json_encode([
+                    'error' => !empty($usrActual['rol_actual_acceso_total'])
+                        ? 'No puedes modificar tu propio rol de administrador; solo otro administrador puede hacerlo.'
+                        : 'No puedes modificar el rol de tu propio usuario en sesión.'
+                ]);
+                exit;
+            }
 
             $errorEntrenador = validarEntrenadorDisponible($pdo, $idEntrenador);
             if ($errorEntrenador !== null) 
@@ -312,7 +322,7 @@ try
             }
 
             $stmtExiste = $pdo->prepare(
-                "SELECT u.id_usuario, r.acceso_total AS rol_actual_acceso_total
+                "SELECT u.id_usuario, u.id_rol_usuario, r.acceso_total AS rol_actual_acceso_total
                  FROM usuarios u
                  INNER JOIN roles_usuario r ON u.id_rol_usuario = r.id_rol_usuario
                  WHERE u.id_usuario = :id AND u.borrado_en IS NULL
@@ -360,6 +370,16 @@ try
             {
                 http_response_code(403);
                 echo json_encode(['error' => 'Solo un rol con acceso total puede asignar un rol con acceso total']);
+                exit;
+            }
+            if ($id === $id_usuario_sesion && $idRol !== (int)$usrActual['id_rol_usuario']) 
+            {
+                http_response_code(400);
+                echo json_encode([
+                    'error' => !empty($usrActual['rol_actual_acceso_total'])
+                        ? 'No puedes modificar tu propio rol de administrador; solo otro administrador puede hacerlo.'
+                        : 'No puedes modificar el rol de tu propio usuario en sesión.'
+                ]);
                 exit;
             }
 
@@ -440,7 +460,7 @@ try
             }
 
             $stmtExiste = $pdo->prepare(
-                "SELECT u.id_usuario, r.acceso_total AS rol_actual_acceso_total
+                "SELECT u.id_usuario, u.id_rol_usuario, r.acceso_total AS rol_actual_acceso_total
                  FROM usuarios u
                  INNER JOIN roles_usuario r ON u.id_rol_usuario = r.id_rol_usuario
                  WHERE u.id_usuario = :id AND u.borrado_en IS NULL

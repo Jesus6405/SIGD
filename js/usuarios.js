@@ -5,6 +5,7 @@ const modalUsuario = document.getElementById('modal-usuario');
 const formUsuario = document.getElementById('form-usuario');
 const modalTitulo = document.getElementById('modal-titulo');
 const selectRol = document.getElementById('id_rol_usuario');
+const hintRol = document.getElementById('hint-rol');
 const selectEntrenador = document.getElementById('id_entrenador');
 const inputClave = document.getElementById('clave');
 const labelClave = document.getElementById('label-clave');
@@ -278,6 +279,18 @@ async function abrirModal(datos = null)
         poblarSelectRoles(datos.id_rol_usuario);
         poblarSelectEntrenadores(datos.id_entrenador, datos.id_usuario);
 
+        const esUsuarioSesion = Boolean(
+            window.usuarioActual && Number(datos.id_usuario) === Number(window.usuarioActual.id_usuario)
+        );
+        selectRol.disabled = esUsuarioSesion;
+        if (hintRol) 
+        {
+            hintRol.textContent = esUsuarioSesion
+                ? 'No puedes modificar tu propio rol en sesión. Solo otro administrador puede hacerlo.'
+                : '';
+            hintRol.hidden = !esUsuarioSesion;
+        }
+
         inputClave.required = false;
         inputClave.value = '';
         inputClave.placeholder = 'Dejar en blanco para mantener actual';
@@ -291,6 +304,13 @@ async function abrirModal(datos = null)
 
         poblarSelectRoles();
         poblarSelectEntrenadores();
+
+        selectRol.disabled = false;
+        if (hintRol) 
+        {
+            hintRol.textContent = '';
+            hintRol.hidden = true;
+        }
 
         inputClave.required = true;
         inputClave.value = '';
