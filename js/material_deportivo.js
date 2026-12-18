@@ -140,14 +140,14 @@ async function cargarMateriales()
             const btnEditar = document.createElement('button');
             btnEditar.type = 'button';
             btnEditar.className = 'btn btn-sm btn-edit';
-            btnEditar.dataset.roles = 'Administrador';
+            btnEditar.dataset.permiso = 'material_deportivo:escribir';
             btnEditar.textContent = 'Editar';
             btnEditar.addEventListener('click', () => editarMaterial(mat.id_material));
 
             const btnEliminar = document.createElement('button');
             btnEliminar.type = 'button';
             btnEliminar.className = 'btn btn-sm btn-delete';
-            btnEliminar.dataset.roles = 'Administrador';
+            btnEliminar.dataset.permiso = 'material_deportivo:escribir';
             btnEliminar.textContent = 'Eliminar';
             btnEliminar.addEventListener('click', () => eliminarMaterial(mat.id_material));
 
@@ -166,7 +166,7 @@ async function cargarMateriales()
 
         if (typeof aplicarPermisosUI === 'function' && window.usuarioActual) 
         {
-            aplicarPermisosUI(window.usuarioActual.rol);
+            aplicarPermisosUI(window.usuarioActual);
         }
     } 
     catch (err) 

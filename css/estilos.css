@@ -585,6 +585,132 @@ body.app-body {
     color: #b91c1c;
 }
 
+/* Matriz de permisos y etiquetas de módulos */
+.checkbox-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    cursor: pointer;
+}
+
+.checkbox-card input[type="checkbox"] {
+    margin-top: 3px;
+}
+
+.checkbox-card strong {
+    display: block;
+    font-size: 0.85rem;
+    color: #1e293b;
+}
+
+.checkbox-card small {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.permisos-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.permisos-matrix {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.permisos-matrix.disabled {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.permisos-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #edf2f7;
+    flex-wrap: wrap;
+}
+
+.permisos-row:last-child {
+    border-bottom: none;
+}
+
+.permisos-info {
+    flex: 1;
+    min-width: 200px;
+}
+
+.permisos-info strong {
+    display: block;
+    font-size: 0.85rem;
+    color: #1e293b;
+}
+
+.permisos-info small {
+    display: block;
+    font-size: 0.74rem;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.permisos-checks {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+}
+
+.permisos-checks label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+}
+
+.permisos-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.perm-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.perm-tag-read {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+.perm-tag-write {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.perm-tag-total {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+}
+
 @media (max-width: 768px) {
     .btn-sidebar-toggle {
         display: inline-flex;

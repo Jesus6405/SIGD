@@ -3,9 +3,13 @@ header('Content-Type: application/json; charset=utf-8');
 require_once '../config/conexion.php';
 require_once '../config/auth.php';
 
-// Solo el rol Administrador puede consultar o modificar usuarios
-$usuarioSesion = requerirRol(['Administrador']);
+$metodo = $_SERVER['REQUEST_METHOD'];
+
+// Proteger endpoints según permisos dinámicos del módulo usuarios
+$requiereEscritura = in_array($metodo, ['POST', 'PUT', 'DELETE'], true);
+$usuarioSesion = requerirPermiso($pdo, 'usuarios', $requiereEscritura);
 $id_usuario_sesion = (int)$usuarioSesion['id_usuario'];
+$sesionTieneAccesoTotal = !empty($usuarioSesion['acceso_total']);
 
 // Valida los campos principales de un usuario.
 // En creación ($esCreacion = true), la contraseña es obligatoria.
@@ -57,13 +61,13 @@ function validarUsuarioDatos(array $data, bool $esCreacion): ?string
     return null;
 }
 
-// Verifica que el rol exista y esté activo, devolviendo su nombre o null.
-function obtenerNombreRolActivo(PDO $pdo, int $idRol): ?string
+// Verifica que el rol exista y esté activo, devolviendo sus datos o null.
+function obtenerRolActivo(PDO $pdo, int $idRol): ?array
 {
-    $stmt = $pdo->prepare("SELECT nombre FROM roles_usuario WHERE id_rol_usuario = :id AND borrado_en IS NULL LIMIT 1");
+    $stmt = $pdo->prepare("SELECT id_rol_usuario, nombre, acceso_total FROM roles_usuario WHERE id_rol_usuario = :id AND borrado_en IS NULL LIMIT 1");
     $stmt->execute([':id' => $idRol]);
     $rol = $stmt->fetch();
-    return $rol ? (string)$rol['nombre'] : null;
+    return $rol ?: null;
 }
 
 // Valida la vinculación opcional con un entrenador activo y disponible.
@@ -131,8 +135,6 @@ function validarUnicidadUsuarioEmail(PDO $pdo, string $usuario, string $email, ?
     return null;
 }
 
-$metodo = $_SERVER['REQUEST_METHOD'];
-
 try 
 {
     switch ($metodo) 
@@ -140,12 +142,15 @@ try
         case 'GET':
             if (isset($_GET['catalogos'])) 
             {
-                $roles = $pdo->query(
-                    "SELECT id_rol_usuario, nombre, descripcion
-                     FROM roles_usuario
-                     WHERE borrado_en IS NULL
-                     ORDER BY id_rol_usuario ASC"
-                )->fetchAll();
+                $sqlRoles = "SELECT id_rol_usuario, nombre, descripcion, acceso_total
+                             FROM roles_usuario
+                             WHERE borrado_en IS NULL";
+                if (!$sesionTieneAccesoTotal) 
+                {
+                    $sqlRoles .= " AND acceso_total = 0";
+                }
+                $sqlRoles .= " ORDER BY id_rol_usuario ASC";
+                $roles = $pdo->query($sqlRoles)->fetchAll();
 
                 $entrenadores = $pdo->query(
                     "SELECT e.id_entrenador, e.nacionalidad, e.dni, e.nombre, e.apellido,
@@ -235,10 +240,17 @@ try
             $email = trim((string)$data['email']);
             $claveHash = password_hash((string)$data['clave'], PASSWORD_DEFAULT);
 
-            if (obtenerNombreRolActivo($pdo, $idRol) === null) 
+            $rolDestino = obtenerRolActivo($pdo, $idRol);
+            if ($rolDestino === null) 
             {
                 http_response_code(400);
                 echo json_encode(['error' => 'El rol seleccionado no existe o está inactivo']);
+                exit;
+            }
+            if (!empty($rolDestino['acceso_total']) && !$sesionTieneAccesoTotal) 
+            {
+                http_response_code(403);
+                echo json_encode(['error' => 'Solo un rol con acceso total puede asignar un rol con acceso total']);
                 exit;
             }
 
@@ -299,12 +311,25 @@ try
                 exit;
             }
 
-            $stmtExiste = $pdo->prepare("SELECT id_usuario FROM usuarios WHERE id_usuario = :id AND borrado_en IS NULL LIMIT 1");
+            $stmtExiste = $pdo->prepare(
+                "SELECT u.id_usuario, r.acceso_total AS rol_actual_acceso_total
+                 FROM usuarios u
+                 INNER JOIN roles_usuario r ON u.id_rol_usuario = r.id_rol_usuario
+                 WHERE u.id_usuario = :id AND u.borrado_en IS NULL
+                 LIMIT 1"
+            );
             $stmtExiste->execute([':id' => $id]);
-            if (!$stmtExiste->fetch()) 
+            $usrActual = $stmtExiste->fetch();
+            if (!$usrActual) 
             {
                 http_response_code(404);
                 echo json_encode(['error' => 'Usuario no encontrado']);
+                exit;
+            }
+            if (!empty($usrActual['rol_actual_acceso_total']) && !$sesionTieneAccesoTotal) 
+            {
+                http_response_code(403);
+                echo json_encode(['error' => 'Solo un rol con acceso total puede modificar cuentas con acceso total']);
                 exit;
             }
 
@@ -324,11 +349,17 @@ try
             $email = trim((string)$data['email']);
             $claveNueva = (string)($data['clave'] ?? '');
 
-            $nombreRol = obtenerNombreRolActivo($pdo, $idRol);
-            if ($nombreRol === null) 
+            $rolDestino = obtenerRolActivo($pdo, $idRol);
+            if ($rolDestino === null) 
             {
                 http_response_code(400);
                 echo json_encode(['error' => 'El rol seleccionado no existe o está inactivo']);
+                exit;
+            }
+            if (!empty($rolDestino['acceso_total']) && !$sesionTieneAccesoTotal) 
+            {
+                http_response_code(403);
+                echo json_encode(['error' => 'Solo un rol con acceso total puede asignar un rol con acceso total']);
                 exit;
             }
 
@@ -383,16 +414,10 @@ try
 
             $pdo->commit();
 
-            // Sincronizar datos en sesión si el administrador editó su propia cuenta
-            if ($id === $id_usuario_sesion) {
-                $_SESSION['usuario'] = [
-                    'id_usuario'    => $id,
-                    'usuario'       => $usuario,
-                    'nombre'        => $nombre,
-                    'apellido'      => $apellido,
-                    'rol'           => $nombreRol,
-                    'id_entrenador' => $idEntrenador,
-                ];
+            // Sincronizar datos y permisos en sesión si el usuario editó su propia cuenta
+            if ($id === $id_usuario_sesion) 
+            {
+                sincronizarSesionUsuario($pdo, $id_usuario_sesion);
             }
 
             echo json_encode(['mensaje' => 'Usuario actualizado con éxito']);
@@ -414,12 +439,25 @@ try
                 exit;
             }
 
-            $stmtExiste = $pdo->prepare("SELECT id_usuario FROM usuarios WHERE id_usuario = :id AND borrado_en IS NULL LIMIT 1");
+            $stmtExiste = $pdo->prepare(
+                "SELECT u.id_usuario, r.acceso_total AS rol_actual_acceso_total
+                 FROM usuarios u
+                 INNER JOIN roles_usuario r ON u.id_rol_usuario = r.id_rol_usuario
+                 WHERE u.id_usuario = :id AND u.borrado_en IS NULL
+                 LIMIT 1"
+            );
             $stmtExiste->execute([':id' => $id]);
-            if (!$stmtExiste->fetch()) 
+            $usrActual = $stmtExiste->fetch();
+            if (!$usrActual) 
             {
                 http_response_code(404);
                 echo json_encode(['error' => 'Usuario no encontrado']);
+                exit;
+            }
+            if (!empty($usrActual['rol_actual_acceso_total']) && !$sesionTieneAccesoTotal) 
+            {
+                http_response_code(403);
+                echo json_encode(['error' => 'Solo un rol con acceso total puede eliminar cuentas con acceso total']);
                 exit;
             }
 

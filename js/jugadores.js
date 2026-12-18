@@ -327,14 +327,14 @@ async function cargarJugadores()
             const btnEditar = document.createElement('button');
             btnEditar.type = 'button';
             btnEditar.className = 'btn btn-sm btn-edit';
-            btnEditar.dataset.roles = 'Administrador,Asistente';
+            btnEditar.dataset.permiso = 'jugadores:escribir';
             btnEditar.textContent = 'Editar';
             btnEditar.addEventListener('click', () => editarJugador(jug.id_jugador));
 
             const btnEliminar = document.createElement('button');
             btnEliminar.type = 'button';
             btnEliminar.className = 'btn btn-sm btn-delete';
-            btnEliminar.dataset.roles = 'Administrador,Asistente';
+            btnEliminar.dataset.permiso = 'jugadores:escribir';
             btnEliminar.textContent = 'Eliminar';
             btnEliminar.addEventListener('click', () => eliminarJugador(jug.id_jugador));
 
@@ -354,7 +354,7 @@ async function cargarJugadores()
 
         if (typeof aplicarPermisosUI === 'function' && window.usuarioActual) 
         {
-            aplicarPermisosUI(window.usuarioActual.rol);
+            aplicarPermisosUI(window.usuarioActual);
         }
     } 
     catch (err) 

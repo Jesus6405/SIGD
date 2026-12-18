@@ -1,16 +1,45 @@
 const AUTH_GUARD_URL = 'api/auth.php';
 
-// Elimina del DOM cualquier elemento con atributo data-roles cuyo rol permitido no incluya al usuario.
-function aplicarPermisosUI(rol) 
+// Evalúa si el usuario autenticado posee permiso de lectura o escritura sobre un módulo.
+function tienePermiso(claveModulo, requiereEscritura = false, usuario = window.usuarioActual) 
 {
-    const elementos = document.querySelectorAll('[data-roles]');
-    elementos.forEach((el) => {
+    if (!usuario) return false;
+    if (usuario.acceso_total) return true;
+    const perm = usuario.permisos && usuario.permisos[claveModulo];
+    if (!perm) return false;
+    return requiereEscritura ? Boolean(perm.escribir) : Boolean(perm.leer);
+}
+
+// Elimina del DOM cualquier elemento cuyo atributo data-permiso (o data-roles legado) no cumpla el usuario.
+function aplicarPermisosUI(usuarioORol) 
+{
+    const usuario = (usuarioORol && typeof usuarioORol === 'object')
+        ? usuarioORol
+        : window.usuarioActual;
+
+    document.querySelectorAll('[data-permiso]').forEach((el) => {
+        const valor = (el.dataset.permiso || '').trim();
+        if (!valor) return;
+        const partes = valor.split(':').map((p) => p.trim());
+        const modulo = partes[0];
+        const accion = partes[1] || 'leer';
+        const requiereEscritura = accion === 'escribir';
+
+        if (!tienePermiso(modulo, requiereEscritura, usuario)) 
+        {
+            el.remove();
+        }
+    });
+
+    const rolNombre = typeof usuarioORol === 'string' ? usuarioORol : (usuario?.rol || '');
+    document.querySelectorAll('[data-roles]').forEach((el) => {
         const rolesPermitidos = el.dataset.roles
             .split(',')
             .map((r) => r.trim())
             .filter(Boolean);
 
-        if (!rolesPermitidos.includes(rol)) {
+        if (!usuario?.acceso_total && !rolesPermitidos.includes(rolNombre)) 
+        {
             el.remove();
         }
     });
@@ -73,15 +102,42 @@ function renderizarUsuarioHeader(usuario)
     contenedor.appendChild(btnLogout);
 }
 
+// Muestra un aviso limpio cuando un rol autenticado no tiene ningún módulo asignado.
+function mostrarSinModulosAsignados(usuario) 
+{
+    window.usuarioActual = usuario;
+    renderizarUsuarioHeader(usuario);
+    aplicarPermisosUI(usuario);
+    inicializarSidebar();
+
+    const mainContent = document.querySelector('.main-content .container') || document.body;
+    const tabla = mainContent.querySelector('.table-card');
+    if (tabla) 
+    {
+        tabla.innerHTML = '';
+        const aviso = document.createElement('div');
+        aviso.style.padding = '32px';
+        aviso.style.textAlign = 'center';
+        aviso.style.color = '#475569';
+        aviso.textContent = 'Tu rol actual no tiene módulos asignados. Contacta a un administrador.';
+        tabla.appendChild(aviso);
+    }
+
+    document.body.classList.remove('auth-pending');
+}
+
 // Marca el enlace activo en el panel lateral según la ruta actual y configura el toggle móvil.
 function inicializarSidebar() 
 {
     const paginaActual = window.location.pathname.split('/').pop() || 'index.html';
     document.querySelectorAll('.sidebar-nav .nav-link').forEach((link) => {
         const href = link.getAttribute('href');
-        if (href === paginaActual) {
+        if (href === paginaActual) 
+        {
             link.classList.add('active');
-        } else {
+        } 
+        else 
+        {
             link.classList.remove('active');
         }
     });
@@ -90,7 +146,8 @@ function inicializarSidebar()
     const btnToggle = document.getElementById('btn-toggle-sidebar');
     const overlay = document.getElementById('sidebar-overlay');
 
-    if (sidebar && btnToggle) {
+    if (sidebar && btnToggle) 
+    {
         const cerrarSidebar = () => {
             sidebar.classList.remove('open');
             if (overlay) overlay.classList.remove('active');
@@ -101,13 +158,14 @@ function inicializarSidebar()
             if (overlay) overlay.classList.toggle('active');
         });
 
-        if (overlay) {
+        if (overlay) 
+        {
             overlay.addEventListener('click', cerrarSidebar);
         }
     }
 }
 
-// Verifica la sesión activa al cargar la vista protegida.
+// Verifica la sesión activa y el permiso sobre el módulo de la vista actual.
 // Si responde 401 (o no autenticado), redirige inmediatamente a login.html.
 window.sesionVerificada = (async function verificarSesionProtegida() {
     if (document.readyState === 'loading') 
@@ -134,25 +192,42 @@ window.sesionVerificada = (async function verificarSesionProtegida() {
             return null;
         }
 
+        const usuario = data.usuario;
+        const paginaActual = window.location.pathname.split('/').pop() || 'index.html';
+        const pageModulo = document.body.dataset.pageModulo;
+
+        if (pageModulo && !tienePermiso(pageModulo, false, usuario)) 
+        {
+            if (usuario.ruta_inicio && usuario.ruta_inicio !== paginaActual) 
+            {
+                window.location.replace(usuario.ruta_inicio);
+                return null;
+            }
+            mostrarSinModulosAsignados(usuario);
+            return null;
+        }
+
         const pageRoles = document.body.dataset.pageRoles;
-        if (pageRoles) {
+        if (pageRoles) 
+        {
             const rolesPagina = pageRoles
                 .split(',')
                 .map((r) => r.trim())
                 .filter(Boolean);
-            if (rolesPagina.length > 0 && !rolesPagina.includes(data.usuario.rol)) {
-                window.location.replace('index.html');
+            if (!usuario.acceso_total && rolesPagina.length > 0 && !rolesPagina.includes(usuario.rol)) 
+            {
+                window.location.replace(usuario.ruta_inicio || 'index.html');
                 return null;
             }
         }
 
-        window.usuarioActual = data.usuario;
-        renderizarUsuarioHeader(data.usuario);
-        aplicarPermisosUI(data.usuario.rol);
+        window.usuarioActual = usuario;
+        renderizarUsuarioHeader(usuario);
+        aplicarPermisosUI(usuario);
         inicializarSidebar();
         document.body.classList.remove('auth-pending');
 
-        return data.usuario;
+        return usuario;
     } 
     catch (err) 
     {

@@ -45,12 +45,9 @@ function validarTelefonos(array $telefonos): ?string
 
 $metodo = $_SERVER['REQUEST_METHOD'];
 
-// Proteger endpoints: GET para cualquier autenticado; escritura solo Administrador o Asistente
-$usuarioSesion = requerirAutenticacion();
-if (in_array($metodo, ['POST', 'PUT', 'DELETE'], true)) 
-{
-    $usuarioSesion = requerirRol(['Administrador', 'Asistente']);
-}
+// Proteger endpoints según permisos dinámicos del módulo representantes
+$requiereEscritura = in_array($metodo, ['POST', 'PUT', 'DELETE'], true);
+$usuarioSesion = requerirPermiso($pdo, 'representantes', $requiereEscritura);
 $id_usuario_sesion = (int)$usuarioSesion['id_usuario'];
 
 try 

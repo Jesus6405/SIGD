@@ -184,12 +184,9 @@ function verificarDependenciasCatalogo(PDO $pdo, array $config, int $id): ?strin
 
 $metodo = $_SERVER['REQUEST_METHOD'];
 
-// Proteger endpoints: GET para cualquier usuario autenticado (consumo en selects); escritura solo Administrador
-$usuarioSesion = requerirAutenticacion();
-if (in_array($metodo, ['POST', 'PUT', 'DELETE'], true)) 
-{
-    $usuarioSesion = requerirRol(['Administrador']);
-}
+// Proteger endpoints según permisos dinámicos del módulo catalogos
+$requiereEscritura = in_array($metodo, ['POST', 'PUT', 'DELETE'], true);
+$usuarioSesion = requerirPermiso($pdo, 'catalogos', $requiereEscritura);
 $id_usuario_sesion = (int)$usuarioSesion['id_usuario'];
 
 try 

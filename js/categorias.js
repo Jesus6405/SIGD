@@ -200,14 +200,14 @@ async function cargarCategorias()
             const btnEditar = document.createElement('button');
             btnEditar.type = 'button';
             btnEditar.className = 'btn btn-sm btn-edit';
-            btnEditar.dataset.roles = 'Administrador';
+            btnEditar.dataset.permiso = 'categorias:escribir';
             btnEditar.textContent = 'Editar';
             btnEditar.addEventListener('click', () => editarCategoria(cat.id_categoria));
 
             const btnEliminar = document.createElement('button');
             btnEliminar.type = 'button';
             btnEliminar.className = 'btn btn-sm btn-delete';
-            btnEliminar.dataset.roles = 'Administrador';
+            btnEliminar.dataset.permiso = 'categorias:escribir';
             btnEliminar.textContent = 'Eliminar';
             btnEliminar.addEventListener('click', () => eliminarCategoria(cat.id_categoria));
 
@@ -225,7 +225,7 @@ async function cargarCategorias()
 
         if (typeof aplicarPermisosUI === 'function' && window.usuarioActual) 
         {
-            aplicarPermisosUI(window.usuarioActual.rol);
+            aplicarPermisosUI(window.usuarioActual);
         }
     } 
     catch (err) 

@@ -79,15 +79,15 @@ async function cargarRepresentantes()
                 <td>${rep.email_principal || '<span style="color:#94a3b8">Sin correo</span>'}</td>
                 <td>${rep.direccion || '-'}</td>
                 <td class="text-center">
-                    <button class="btn btn-sm btn-edit" data-roles="Administrador,Asistente" onclick="editarRepresentante(${rep.id_representante})">Editar</button>
-                    <button class="btn btn-sm btn-delete" data-roles="Administrador,Asistente" onclick="eliminarRepresentante(${rep.id_representante})">Eliminar</button>
+                    <button class="btn btn-sm btn-edit" data-permiso="representantes:escribir" onclick="editarRepresentante(${rep.id_representante})">Editar</button>
+                    <button class="btn btn-sm btn-delete" data-permiso="representantes:escribir" onclick="eliminarRepresentante(${rep.id_representante})">Eliminar</button>
                 </td>
             `;
             tablaRepresentantes.appendChild(tr);
         });
 
         if (typeof aplicarPermisosUI === 'function' && window.usuarioActual) {
-            aplicarPermisosUI(window.usuarioActual.rol);
+            aplicarPermisosUI(window.usuarioActual);
         }
     } 
     catch (err) 

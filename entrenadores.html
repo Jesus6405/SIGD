@@ -6,7 +6,7 @@
     <title>Gestión de Entrenadores - Club Deportivo</title>
     <link rel="stylesheet" href="css/estilos.css">
 </head>
-<body class="auth-pending app-body">
+<body class="auth-pending app-body" data-page-modulo="entrenadores">
 
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
@@ -18,14 +18,15 @@
             </div>
             <nav class="sidebar-nav" aria-label="Navegación principal">
                 <div class="nav-section-label">Módulos</div>
-                <a href="index.html" class="nav-link">Representantes</a>
-                <a href="jugadores.html" class="nav-link">Jugadores</a>
-                <a href="entrenadores.html" class="nav-link active">Entrenadores</a>
-                <a href="categorias.html" class="nav-link">Categorías</a>
-                <a href="material_deportivo.html" class="nav-link">Material Deportivo</a>
-                <a href="pagos.html" class="nav-link" data-roles="Administrador,Asistente">Pagos</a>
-                <a href="usuarios.html" class="nav-link" data-roles="Administrador">Usuarios</a>
-                <a href="catalogos.html" class="nav-link" data-roles="Administrador">Catálogos</a>
+                <a href="index.html" class="nav-link" data-permiso="representantes:leer">Representantes</a>
+                <a href="jugadores.html" class="nav-link" data-permiso="jugadores:leer">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link active" data-permiso="entrenadores:leer">Entrenadores</a>
+                <a href="categorias.html" class="nav-link" data-permiso="categorias:leer">Categorías</a>
+                <a href="material_deportivo.html" class="nav-link" data-permiso="material_deportivo:leer">Material Deportivo</a>
+                <a href="pagos.html" class="nav-link" data-permiso="pagos:leer">Pagos</a>
+                <a href="usuarios.html" class="nav-link" data-permiso="usuarios:leer">Usuarios</a>
+                <a href="roles.html" class="nav-link" data-permiso="roles_usuario:leer">Roles</a>
+                <a href="catalogos.html" class="nav-link" data-permiso="catalogos:leer">Catálogos</a>
             </nav>
         </aside>
 
@@ -41,7 +42,7 @@
                     </div>
                     <div class="header-actions">
                         <div id="user-session-info" class="user-session"></div>
-                        <button class="btn btn-primary" id="btn-nuevo" data-roles="Administrador">+ Nuevo Entrenador</button>
+                        <button class="btn btn-primary" id="btn-nuevo" data-permiso="entrenadores:escribir">+ Nuevo Entrenador</button>
                     </div>
                 </header>
 
@@ -103,7 +104,7 @@
                         <label for="apellido">Apellidos *</label>
                         <input type="text" id="apellido" required maxlength="50" placeholder="Apellidos">
                     </div>
-                    <div class="form-group form-group-full" data-roles="Administrador">
+                    <div class="form-group form-group-full" data-permiso="usuarios:escribir">
                         <label for="id_usuario_vinculado">Usuario Vinculado</label>
                         <select id="id_usuario_vinculado">
                             <option value="">Sin vinculación</option>

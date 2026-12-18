@@ -42,7 +42,7 @@ async function manejarRespuestaAuth(res)
     }
     if (res.status === 403) 
     {
-        window.location.replace('index.html');
+        alert('No tienes permisos para realizar esta operación.');
         return true;
     }
     return false;
@@ -194,7 +194,7 @@ async function cargarUsuarios()
             const btnEditar = document.createElement('button');
             btnEditar.type = 'button';
             btnEditar.className = 'btn btn-sm btn-edit';
-            btnEditar.dataset.roles = 'Administrador';
+            btnEditar.dataset.permiso = 'usuarios:escribir';
             btnEditar.textContent = 'Editar';
             btnEditar.addEventListener('click', () => editarUsuario(usr.id_usuario));
             tdAcciones.appendChild(btnEditar);
@@ -204,7 +204,7 @@ async function cargarUsuarios()
                 const btnEliminar = document.createElement('button');
                 btnEliminar.type = 'button';
                 btnEliminar.className = 'btn btn-sm btn-delete';
-                btnEliminar.dataset.roles = 'Administrador';
+                btnEliminar.dataset.permiso = 'usuarios:escribir';
                 btnEliminar.textContent = 'Eliminar';
                 btnEliminar.addEventListener('click', () => eliminarUsuario(usr.id_usuario));
                 tdAcciones.appendChild(btnEliminar);
@@ -222,7 +222,7 @@ async function cargarUsuarios()
 
         if (typeof aplicarPermisosUI === 'function' && window.usuarioActual) 
         {
-            aplicarPermisosUI(window.usuarioActual.rol);
+            aplicarPermisosUI(window.usuarioActual);
         }
     } 
     catch (err) 

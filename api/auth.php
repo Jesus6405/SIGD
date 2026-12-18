@@ -73,15 +73,13 @@ try
 
             session_regenerate_id(true);
 
-            $datosUsuario = [
-                'id_usuario'    => (int)$user['id_usuario'],
-                'usuario'       => $user['usuario'],
-                'nombre'        => $user['nombre'],
-                'apellido'      => $user['apellido'],
-                'rol'           => $user['rol'],
-                'id_entrenador' => $user['id_entrenador'] !== null ? (int)$user['id_entrenador'] : null,
-            ];
-            $_SESSION['usuario'] = $datosUsuario;
+            $datosUsuario = sincronizarSesionUsuario($pdo, (int)$user['id_usuario']);
+            if ($datosUsuario === null) 
+            {
+                http_response_code(401);
+                echo json_encode(['error' => 'No se pudo cargar la sesión del usuario']);
+                exit;
+            }
 
             registrarLogAcceso($pdo, $datosUsuario['id_usuario'], $datosUsuario['usuario'], 'LOGIN_EXITOSO');
 
@@ -110,10 +108,21 @@ try
                 exit;
             }
 
+            $usuarioActual = sincronizarSesionUsuario($pdo, (int)$_SESSION['usuario']['id_usuario']);
+            if ($usuarioActual === null) 
+            {
+                http_response_code(401);
+                echo json_encode([
+                    'autenticado' => false,
+                    'error'       => 'La sesión ha expirado o el usuario fue desactivado',
+                ]);
+                exit;
+            }
+
             http_response_code(200);
             echo json_encode([
                 'autenticado' => true,
-                'usuario'     => $_SESSION['usuario'],
+                'usuario'     => $usuarioActual,
             ]);
             break;
 

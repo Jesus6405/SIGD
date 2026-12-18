@@ -147,13 +147,11 @@ function validarUsuarioParaVincular(PDO $pdo, ?int $idUsuario, ?int $idEntrenado
 
 $metodo = $_SERVER['REQUEST_METHOD'];
 
-// Proteger endpoints: GET para cualquier autenticado; escritura solo Administrador
-$usuarioSesion = requerirAutenticacion();
-if (in_array($metodo, ['POST', 'PUT', 'DELETE'], true)) 
-{
-    $usuarioSesion = requerirRol(['Administrador']);
-}
+// Proteger endpoints según permisos dinámicos del módulo entrenadores
+$requiereEscritura = in_array($metodo, ['POST', 'PUT', 'DELETE'], true);
+$usuarioSesion = requerirPermiso($pdo, 'entrenadores', $requiereEscritura);
 $id_usuario_sesion = (int)$usuarioSesion['id_usuario'];
+$puedeGestionarUsuarios = tienePermisoModulo($usuarioSesion, 'usuarios', true);
 
 try 
 {
@@ -163,7 +161,7 @@ try
         case 'GET':
             if (isset($_GET['catalogos'])) 
             {
-                requerirRol(['Administrador']);
+                requerirPermiso($pdo, 'usuarios', true);
 
                 $usuarios = $pdo->query(
                     "SELECT u.id_usuario, u.usuario, u.nombre, u.apellido, u.id_entrenador,
@@ -282,7 +280,7 @@ try
                 exit;
             }
 
-            $gestionarUsuario = array_key_exists('id_usuario_vinculado', $data);
+            $gestionarUsuario = $puedeGestionarUsuarios && array_key_exists('id_usuario_vinculado', $data);
             $idUsuarioVinculado = ($gestionarUsuario && !empty($data['id_usuario_vinculado']))
                 ? (int)$data['id_usuario_vinculado']
                 : null;
@@ -437,7 +435,7 @@ try
                 exit;
             }
 
-            $gestionarUsuario = array_key_exists('id_usuario_vinculado', $data);
+            $gestionarUsuario = $puedeGestionarUsuarios && array_key_exists('id_usuario_vinculado', $data);
             $idUsuarioVinculado = ($gestionarUsuario && !empty($data['id_usuario_vinculado']))
                 ? (int)$data['id_usuario_vinculado']
                 : null;

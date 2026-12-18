@@ -27,8 +27,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if (res.ok) {
                 const data = await res.json();
-                if (data.autenticado) {
-                    window.location.replace('index.html');
+                if (data.autenticado && data.usuario) {
+                    window.location.replace(data.usuario.ruta_inicio || 'index.html');
                 }
             }
         } 
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            window.location.replace('index.html');
+            window.location.replace(data.usuario?.ruta_inicio || 'index.html');
         } 
         catch (err) 
         {

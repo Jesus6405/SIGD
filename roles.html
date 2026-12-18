@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Roles - Club Deportivo</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="auth-pending app-body" data-page-modulo="roles_usuario">
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <h2>SIGD</h2>
+                <span>Gestión Deportiva</span>
+            </div>
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="nav-section-label">Módulos</div>
+                <a href="index.html" class="nav-link" data-permiso="representantes:leer">Representantes</a>
+                <a href="jugadores.html" class="nav-link" data-permiso="jugadores:leer">Jugadores</a>
+                <a href="entrenadores.html" class="nav-link" data-permiso="entrenadores:leer">Entrenadores</a>
+                <a href="categorias.html" class="nav-link" data-permiso="categorias:leer">Categorías</a>
+                <a href="material_deportivo.html" class="nav-link" data-permiso="material_deportivo:leer">Material Deportivo</a>
+                <a href="pagos.html" class="nav-link" data-permiso="pagos:leer">Pagos</a>
+                <a href="usuarios.html" class="nav-link" data-permiso="usuarios:leer">Usuarios</a>
+                <a href="roles.html" class="nav-link active" data-permiso="roles_usuario:leer">Roles</a>
+                <a href="catalogos.html" class="nav-link" data-permiso="catalogos:leer">Catálogos</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                <header class="main-header">
+                    <div class="header-title-row">
+                        <button type="button" class="btn-sidebar-toggle" id="btn-toggle-sidebar" aria-label="Abrir menú">&#9776;</button>
+                        <div>
+                            <h1>Gestión de Roles</h1>
+                            <p>Configuración de roles de usuario y permisos de acceso por módulo</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div id="user-session-info" class="user-session"></div>
+                        <button type="button" class="btn btn-primary" id="btn-nuevo" data-permiso="roles_usuario:escribir">+ Nuevo Rol</button>
+                    </div>
+                </header>
+
+                <section class="table-card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Rol</th>
+                                <th>Descripción</th>
+                                <th>Módulos Permitidos</th>
+                                <th class="text-center">Usuarios</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-roles">
+                            <tr>
+                                <td colspan="5" class="text-center">Cargando registros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Formulario -->
+    <div class="modal" id="modal-rol">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-titulo">Registrar Rol</h3>
+                <button type="button" class="btn-close" id="btn-cerrar-modal">&times;</button>
+            </div>
+
+            <form id="form-rol">
+                <input type="hidden" id="id_rol_usuario" name="id_rol_usuario">
+
+                <div class="form-grid">
+                    <div class="form-group form-group-full">
+                        <label for="nombre">Nombre del Rol *</label>
+                        <input type="text" id="nombre" required maxlength="50" placeholder="Ej. Tesorero, Coordinador Deportivo">
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label for="descripcion">Descripción</label>
+                        <input type="text" id="descripcion" maxlength="150" placeholder="Alcance y responsabilidades del rol (opcional)">
+                    </div>
+                    <div class="form-group form-group-full" id="grupo-acceso-total">
+                        <label class="checkbox-card" for="acceso_total">
+                            <input type="checkbox" id="acceso_total">
+                            <span>
+                                <strong>Acceso total al sistema</strong>
+                                <small>Otorga consulta y gestión completa sobre todos los módulos sin restricciones.</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="separator">
+
+                <div class="dynamic-section" id="seccion-permisos">
+                    <div class="section-title-bar">
+                        <h4>Permisos por Módulo</h4>
+                        <div class="permisos-actions">
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-todos-leer">Todos: Consulta</button>
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-todos-escribir">Todos: Gestión</button>
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-limpiar-permisos">Limpiar</button>
+                        </div>
+                    </div>
+                    <div class="permisos-matrix" id="lista-modulos-permisos"></div>
+                    <span class="form-hint" id="hint-permisos">Marca "Consultar" para ver el módulo y "Gestionar" para crear, editar y eliminar.</span>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/guard.js"></script>
+    <script src="js/roles.js"></script>
+</body>
+</html>

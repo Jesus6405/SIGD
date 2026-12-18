@@ -15,9 +15,38 @@ CREATE TABLE roles_usuario (
     id_rol_usuario INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL UNIQUE,          -- Ej: Administrador, Entrenador, Asistente
     descripcion VARCHAR(150) NULL,
+    acceso_total BOOLEAN NOT NULL DEFAULT FALSE, -- TRUE: acceso completo (lectura y escritura) a todos los módulos
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
     borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Módulos funcionales del sistema (catálogo fijo; la clave se usa en el código para validar permisos)
+CREATE TABLE modulos (
+    id_modulo INT AUTO_INCREMENT PRIMARY KEY,
+    clave VARCHAR(50) NOT NULL UNIQUE,           -- Ej: representantes, pagos, roles_usuario
+    nombre VARCHAR(50) NOT NULL,
+    descripcion VARCHAR(150) NULL,
+    ruta VARCHAR(100) NOT NULL,                  -- Vista principal del módulo. Ej: index.html, pagos.html
+    orden TINYINT NOT NULL DEFAULT 0,            -- Orden de aparición en el menú lateral
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL
+);
+
+-- Permisos de cada rol sobre los módulos (N:M). La existencia del registro activo otorga consulta del módulo.
+CREATE TABLE rol_modulo (
+    id_rol_usuario INT NOT NULL,
+    id_modulo INT NOT NULL,
+    puede_escribir BOOLEAN NOT NULL DEFAULT FALSE, -- FALSE: solo consulta; TRUE: consulta, registro, edición y borrado
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    modificado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    borrado_en TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (id_rol_usuario, id_modulo),
+    CONSTRAINT fk_rolmod_rol FOREIGN KEY (id_rol_usuario) 
+        REFERENCES roles_usuario(id_rol_usuario) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_rolmod_modulo FOREIGN KEY (id_modulo) 
+        REFERENCES modulos(id_modulo) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- Tablas de parámetros y catálogos
@@ -357,10 +386,34 @@ DELIMITER ;
 
 -- Datos iniciales
 
-INSERT INTO roles_usuario (nombre, descripcion) VALUES
-('Administrador', 'Acceso total a la configuración, registros financieros e inventario'),
-('Entrenador', 'Acceso a la consulta de plantillas deportivas y reporte de inventario'),
-('Asistente', 'Registro de cobranzas y actualización de datos de jugadores');
+INSERT INTO roles_usuario (nombre, descripcion, acceso_total) VALUES
+('Administrador', 'Acceso total a la configuración, registros financieros e inventario', TRUE),
+('Entrenador', 'Acceso a la consulta de plantillas deportivas y reporte de inventario', FALSE),
+('Asistente', 'Registro de cobranzas y actualización de datos de jugadores', FALSE);
+
+INSERT INTO modulos (clave, nombre, descripcion, ruta, orden) VALUES
+('representantes', 'Representantes', 'Representantes legales y sus datos de contacto', 'index.html', 1),
+('jugadores', 'Jugadores', 'Jugadores inscritos, categoría y estado', 'jugadores.html', 2),
+('entrenadores', 'Entrenadores', 'Personal técnico y sus datos de contacto', 'entrenadores.html', 3),
+('categorias', 'Categorías', 'Categorías deportivas y asignación del cuerpo técnico', 'categorias.html', 4),
+('material_deportivo', 'Material Deportivo', 'Inventario y estado del material deportivo', 'material_deportivo.html', 5),
+('pagos', 'Pagos', 'Cobranzas, mensualidades y planes de cuotas', 'pagos.html', 6),
+('usuarios', 'Usuarios', 'Cuentas de acceso al sistema', 'usuarios.html', 7),
+('roles_usuario', 'Roles', 'Roles de usuario y sus permisos por módulo', 'roles.html', 8),
+('catalogos', 'Catálogos', 'Monedas, conceptos y métodos de pago, estados de jugador y roles de entrenador', 'catalogos.html', 9);
+
+-- Permisos iniciales por módulo (Administrador posee acceso_total = TRUE)
+INSERT INTO rol_modulo (id_rol_usuario, id_modulo, puede_escribir)
+SELECT r.id_rol_usuario, m.id_modulo, FALSE
+FROM roles_usuario r
+INNER JOIN modulos m ON m.clave IN ('representantes', 'jugadores', 'entrenadores', 'categorias', 'material_deportivo')
+WHERE r.nombre = 'Entrenador';
+
+INSERT INTO rol_modulo (id_rol_usuario, id_modulo, puede_escribir)
+SELECT r.id_rol_usuario, m.id_modulo, m.clave IN ('representantes', 'jugadores', 'pagos')
+FROM roles_usuario r
+INNER JOIN modulos m ON m.clave IN ('representantes', 'jugadores', 'entrenadores', 'categorias', 'material_deportivo', 'pagos')
+WHERE r.nombre = 'Asistente';
 
 -- Usuario administrador por defecto
 INSERT INTO usuarios (id_rol_usuario, id_entrenador, usuario, clave, nombre, apellido, email) VALUES

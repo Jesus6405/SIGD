@@ -26,3 +26,4 @@ backup*.sql
 Thumbs.db
 .idea/
 .vscode/
+/migraciones/

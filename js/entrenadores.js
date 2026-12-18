@@ -88,7 +88,8 @@ function crearCeldaMuted(texto)
 
 async function cargarCatalogos() 
 {
-    if (!window.usuarioActual || window.usuarioActual.rol !== 'Administrador' || !obtenerSelectUsuario()) 
+    const puedeGestionarUsuarios = typeof tienePermiso === 'function' && tienePermiso('usuarios', true);
+    if (!window.usuarioActual || !puedeGestionarUsuarios || !obtenerSelectUsuario()) 
     {
         usuariosCache = [];
         return;
@@ -222,14 +223,14 @@ async function cargarEntrenadores()
             const btnEditar = document.createElement('button');
             btnEditar.type = 'button';
             btnEditar.className = 'btn btn-sm btn-edit';
-            btnEditar.dataset.roles = 'Administrador';
+            btnEditar.dataset.permiso = 'entrenadores:escribir';
             btnEditar.textContent = 'Editar';
             btnEditar.addEventListener('click', () => editarEntrenador(ent.id_entrenador));
 
             const btnEliminar = document.createElement('button');
             btnEliminar.type = 'button';
             btnEliminar.className = 'btn btn-sm btn-delete';
-            btnEliminar.dataset.roles = 'Administrador';
+            btnEliminar.dataset.permiso = 'entrenadores:escribir';
             btnEliminar.textContent = 'Eliminar';
             btnEliminar.addEventListener('click', () => eliminarEntrenador(ent.id_entrenador, ent.usuario_vinculado));
 
@@ -249,7 +250,7 @@ async function cargarEntrenadores()
 
         if (typeof aplicarPermisosUI === 'function' && window.usuarioActual) 
         {
-            aplicarPermisosUI(window.usuarioActual.rol);
+            aplicarPermisosUI(window.usuarioActual);
         }
     } 
     catch (err) 

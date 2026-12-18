@@ -287,8 +287,9 @@ function analizarPlanCuotas(PDO $pdo, int $idJugador, int $idConcepto, bool $blo
 
 $metodo = $_SERVER['REQUEST_METHOD'];
 
-// Solo Administrador y Asistente pueden consultar o gestionar registros financieros
-$usuarioSesion = requerirRol(['Administrador', 'Asistente']);
+// Proteger endpoints según permisos dinámicos del módulo pagos
+$requiereEscritura = in_array($metodo, ['POST', 'PUT', 'DELETE'], true);
+$usuarioSesion = requerirPermiso($pdo, 'pagos', $requiereEscritura);
 $id_usuario_sesion = (int)$usuarioSesion['id_usuario'];
 
 try 

@@ -12,18 +12,19 @@ Aplicación web para la administración de un club deportivo: representantes, ju
 
 ## Módulos
 
-| Módulo | Vista | API | Escritura permitida a |
-|---|---|---|---|
-| Representantes | `index.html` | `api/representantes.php` | Administrador, Asistente |
-| Jugadores | `jugadores.html` | `api/jugadores.php` | Administrador, Asistente |
-| Entrenadores | `entrenadores.html` | `api/entrenadores.php` | Administrador |
-| Categorías | `categorias.html` | `api/categorias.php` | Administrador |
-| Material deportivo | `material_deportivo.html` | `api/material_deportivo.php` | Administrador |
-| Pagos | `pagos.html` | `api/pagos.php` | Administrador, Asistente (solo ellos pueden verlo) |
-| Usuarios | `usuarios.html` | `api/usuarios.php` | Administrador (solo él puede verlo) |
-| Catálogos | `catalogos.html` | `api/catalogos.php` | Administrador (solo él puede verlo) |
+| Módulo | Clave | Vista | API | Permisos iniciales |
+|---|---|---|---|---|
+| Representantes | `representantes` | `index.html` | `api/representantes.php` | Admin (total), Asistente (gestión), Entrenador (consulta) |
+| Jugadores | `jugadores` | `jugadores.html` | `api/jugadores.php` | Admin (total), Asistente (gestión), Entrenador (consulta) |
+| Entrenadores | `entrenadores` | `entrenadores.html` | `api/entrenadores.php` | Admin (total), Asistente y Entrenador (consulta) |
+| Categorías | `categorias` | `categorias.html` | `api/categorias.php` | Admin (total), Asistente y Entrenador (consulta) |
+| Material deportivo | `material_deportivo` | `material_deportivo.html` | `api/material_deportivo.php` | Admin (total), Asistente y Entrenador (consulta) |
+| Pagos | `pagos` | `pagos.html` | `api/pagos.php` | Admin (total), Asistente (gestión) |
+| Usuarios | `usuarios` | `usuarios.html` | `api/usuarios.php` | Admin (total) |
+| Roles | `roles_usuario` | `roles.html` | `api/roles.php` | Admin (total) |
+| Catálogos | `catalogos` | `catalogos.html` | `api/catalogos.php` | Admin (total) |
 
-Cualquier usuario con sesión iniciada puede consultar los módulos que no indican lo contrario.
+Los permisos son dinámicos por rol y módulo (`modulos` + `rol_modulo`): desde el módulo **Roles** pueden crearse nuevos roles y asignarles acceso de **consulta** o **gestión** sobre cualquier combinación de módulos.
 
 ## Estructura
 
@@ -71,7 +72,7 @@ Cualquier usuario con sesión iniciada puede consultar los módulos que no indic
 
 ## Características
 
-- Autenticación por sesión y permisos por rol en backend (`requerirRol`) y frontend (`data-roles`, `data-page-roles`).
+- Autenticación por sesión y permisos dinámicos por rol y módulo en backend (`requerirPermiso`) y frontend (`data-permiso`, `data-page-modulo`).
 - Borrado lógico (`borrado_en`) en todas las entidades.
 - Registro de auditoría de operaciones (`logs_auditoria`) y de accesos (`logs_acceso`).
 - Sincronización de nombre y apellido entre un usuario y su entrenador vinculado mediante un trigger y un procedimiento almacenado.
