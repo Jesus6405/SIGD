@@ -43,10 +43,11 @@ Los permisos son dinámicos por rol y módulo (`modulos` + `rol_modulo`): desde 
 
 ## Instalación
 
-1. **Clonar el repositorio** dentro de la carpeta pública de tu servidor web (por ejemplo `htdocs` en XAMPP o `/var/www/html` en Apache):
+1. **Clonar el repositorio** (en cualquier carpeta si usarás el servidor embebido de PHP, o dentro de la carpeta pública de tu servidor web como `htdocs` en XAMPP o `/var/www/html` en Apache):
 
    ```bash
    git clone https://github.com/<tu-usuario>/<tu-repositorio>.git
+   cd <tu-repositorio>
    ```
 
 2. **Crear la base de datos** importando el script (desde phpMyAdmin o la terminal):
@@ -55,13 +56,29 @@ Los permisos son dinámicos por rol y módulo (`modulos` + `rol_modulo`): desde 
    mysql -u root -p < gestion_deportiva_db.sql
    ```
 
-3. **Configurar las credenciales**: copia la plantilla y edítala con tus datos de MySQL.
+3. **Configurar las credenciales**: copia la plantilla y edítala con tus datos de MySQL (asegúrate de tener MySQL en ejecución y la extensión `pdo_mysql` habilitada en PHP).
 
    ```bash
    cp config/config.example.php config/config.local.php
    ```
 
-4. **Abrir la aplicación** en el navegador, por ejemplo `http://localhost/<carpeta>/login.html`.
+4. **Ejecutar la aplicación** usando cualquiera de estas dos opciones:
+
+   - **Opción A: Servidor embebido de PHP (ideal para desarrollo local sin Apache/XAMPP)**
+
+     Desde la raíz del proyecto ejecuta:
+
+     ```bash
+     php -S localhost:8000
+     ```
+
+     Luego abre `http://localhost:8000/login.html` (o `http://localhost:8000/`) en tu navegador. Si quieres probar desde otro dispositivo en la misma red local (por ejemplo, un teléfono), inicia el servidor con `php -S 0.0.0.0:8000` y accede usando la IP local de tu equipo.
+
+     > **Nota:** el servidor embebido de PHP es solo para desarrollo y pruebas locales, no para producción.
+
+   - **Opción B: Apache / Nginx / XAMPP**
+
+     Si clonaste el proyecto en el directorio público del servidor web, abre `http://localhost/<carpeta>/login.html`.
 
 ## Acceso inicial
 
