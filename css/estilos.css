@@ -544,6 +544,33 @@ body.app-body {
     margin-top: 2px;
 }
 
+.toolbar-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.toolbar-filters label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.toolbar-filters select {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    background-color: #ffffff;
+    color: #1e293b;
+    outline: none;
+}
+
+.toolbar-filters select:focus {
+    border-color: #2563eb;
+}
+
 .badge-codigo {
     display: inline-block;
     padding: 3px 9px;

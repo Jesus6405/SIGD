@@ -318,6 +318,20 @@ try
                 break;
             }
 
+            if (isset($_GET['anios'])) 
+            {
+                $aniosRows = $pdo->query(
+                    "SELECT DISTINCT YEAR(fecha_pago) AS anio
+                     FROM pagos
+                     WHERE borrado_en IS NULL AND fecha_pago IS NOT NULL
+                     ORDER BY anio DESC"
+                )->fetchAll();
+
+                $anios = array_map(fn($row) => (int)$row['anio'], $aniosRows);
+                echo json_encode(['anios' => $anios]);
+                break;
+            }
+
             if (isset($_GET['catalogos'])) 
             {
                 $jugadores = $pdo->query(
@@ -384,6 +398,81 @@ try
             } 
             else 
             {
+                $mesRaw = trim((string)($_GET['mes'] ?? ''));
+                $anioRaw = trim((string)($_GET['anio'] ?? ''));
+
+                $mes = null;
+                $anio = null;
+
+                // Permitir formato YYYY-MM en ?mes= como alternativa compatible
+                if ($mesRaw !== '' && preg_match('/^(\d{4})-(\d{2})$/', $mesRaw, $m)) 
+                {
+                    $anio = (int)$m[1];
+                    $mes = (int)$m[2];
+                } 
+                else 
+                {
+                    if ($mesRaw !== '') 
+                    {
+                        if (filter_var($mesRaw, FILTER_VALIDATE_INT) === false) 
+                        {
+                            http_response_code(400);
+                            echo json_encode(['error' => 'Mes de filtro inválido']);
+                            exit;
+                        }
+                        $mes = (int)$mesRaw;
+                    }
+                    if ($anioRaw !== '') 
+                    {
+                        if (filter_var($anioRaw, FILTER_VALIDATE_INT) === false) 
+                        {
+                            http_response_code(400);
+                            echo json_encode(['error' => 'Año de filtro inválido']);
+                            exit;
+                        }
+                        $anio = (int)$anioRaw;
+                    }
+                }
+
+                if ($mes !== null && ($mes < 1 || $mes > 12)) 
+                {
+                    http_response_code(400);
+                    echo json_encode(['error' => 'El mes debe estar entre 1 y 12']);
+                    exit;
+                }
+
+                if ($anio !== null && ($anio < 1900 || $anio > 2100)) 
+                {
+                    http_response_code(400);
+                    echo json_encode(['error' => 'Año de filtro fuera de rango válido']);
+                    exit;
+                }
+
+                $condiciones = ['p.borrado_en IS NULL'];
+                $params = [];
+
+                if ($anio !== null && $mes !== null) 
+                {
+                    $inicio = sprintf('%04d-%02d-01 00:00:00', $anio, $mes);
+                    $fin = (new DateTimeImmutable($inicio))->modify('+1 month')->format('Y-m-d H:i:s');
+                    $condiciones[] = 'p.fecha_pago >= :fecha_inicio AND p.fecha_pago < :fecha_fin';
+                    $params[':fecha_inicio'] = $inicio;
+                    $params[':fecha_fin'] = $fin;
+                } 
+                elseif ($anio !== null) 
+                {
+                    $condiciones[] = 'p.fecha_pago >= :fecha_inicio AND p.fecha_pago < :fecha_fin';
+                    $params[':fecha_inicio'] = sprintf('%04d-01-01 00:00:00', $anio);
+                    $params[':fecha_fin'] = sprintf('%04d-01-01 00:00:00', $anio + 1);
+                } 
+                elseif ($mes !== null) 
+                {
+                    $condiciones[] = 'MONTH(p.fecha_pago) = :mes';
+                    $params[':mes'] = $mes;
+                }
+
+                $whereSql = implode(' AND ', $condiciones);
+
                 $sql = "SELECT p.id_pago, p.id_jugador, p.id_concepto_pago, p.id_moneda, p.id_metodo_pago,
                                p.monto, p.tasa_cambio, p.numero_cuota, p.total_cuotas, p.referencia, p.fecha_pago,
                                CONCAT(j.nombre, ' ', j.apellido) AS jugador_nombre_completo,
@@ -398,9 +487,10 @@ try
                         LEFT JOIN conceptos_pago cp ON p.id_concepto_pago = cp.id_concepto_pago AND cp.borrado_en IS NULL
                         LEFT JOIN monedas m ON p.id_moneda = m.id_moneda AND m.borrado_en IS NULL
                         LEFT JOIN metodos_pago mp ON p.id_metodo_pago = mp.id_metodo_pago AND mp.borrado_en IS NULL
-                        WHERE p.borrado_en IS NULL
+                        WHERE {$whereSql}
                         ORDER BY p.fecha_pago DESC, p.id_pago DESC";
-                $stmt = $pdo->query($sql);
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute($params);
                 echo json_encode($stmt->fetchAll());
             }
             break;

@@ -52,6 +52,30 @@
                             <h2>Historial de Pagos</h2>
                             <p id="resumen-pagos">Cargando resumen...</p>
                         </div>
+                        <div class="toolbar-filters" aria-label="Filtrar pagos por mes">
+                            <label for="filtro-mes">Mes:</label>
+                            <select id="filtro-mes">
+                                <option value="">Todos</option>
+                                <option value="1">Enero</option>
+                                <option value="2">Febrero</option>
+                                <option value="3">Marzo</option>
+                                <option value="4">Abril</option>
+                                <option value="5">Mayo</option>
+                                <option value="6">Junio</option>
+                                <option value="7">Julio</option>
+                                <option value="8">Agosto</option>
+                                <option value="9">Septiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                            <label for="filtro-anio">Año:</label>
+                            <select id="filtro-anio">
+                                <option value="">Todos</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-mes-actual">Mes actual</button>
+                            <button type="button" class="btn btn-sm btn-secondary" id="btn-limpiar-filtro" hidden>Limpiar</button>
+                        </div>
                     </div>
                     <table class="data-table">
                         <thead>

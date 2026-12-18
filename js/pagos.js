@@ -22,6 +22,10 @@ const alertaCuota = document.getElementById('alerta-cuota-pendiente');
 const alertaCuotaTitulo = document.getElementById('alerta-cuota-titulo');
 const alertaCuotaTexto = document.getElementById('alerta-cuota-texto');
 const btnAplicarCuota = document.getElementById('btn-aplicar-cuota');
+const filtroMes = document.getElementById('filtro-mes');
+const filtroAnio = document.getElementById('filtro-anio');
+const btnMesActual = document.getElementById('btn-mes-actual');
+const btnLimpiarFiltro = document.getElementById('btn-limpiar-filtro');
 
 let catalogosCache = { jugadores: [], conceptos: [], monedas: [], metodos: [] };
 let planPendienteActual = null;
@@ -32,6 +36,10 @@ document.getElementById('btn-nuevo')?.addEventListener('click', () => abrirModal
 document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModal);
 document.getElementById('btn-cancelar').addEventListener('click', cerrarModal);
 formPago.addEventListener('submit', guardarPago);
+filtroMes.addEventListener('change', aplicarCambioFiltro);
+filtroAnio.addEventListener('change', aplicarCambioFiltro);
+btnMesActual.addEventListener('click', seleccionarMesActual);
+btnLimpiarFiltro.addEventListener('click', limpiarFiltros);
 selectJugador.addEventListener('change', verificarPlanCuotasPendiente);
 selectConcepto.addEventListener('change', verificarPlanCuotasPendiente);
 btnAplicarCuota.addEventListener('click', aplicarCuotaSugerida);
@@ -44,6 +52,7 @@ inputTasaCambio.addEventListener('input', actualizarHintTasa);
 document.addEventListener('DOMContentLoaded', async () => {
     const usuario = window.sesionVerificada ? await window.sesionVerificada : null;
     if (!usuario) return;
+    await cargarAniosFiltro();
     cargarPagos();
 });
 
@@ -309,11 +318,114 @@ async function verificarPlanCuotasPendiente()
     }
 }
 
+function hayFiltroActivo() 
+{
+    return Boolean(filtroMes.value || filtroAnio.value);
+}
+
+function actualizarControlesFiltro() 
+{
+    btnLimpiarFiltro.hidden = !hayFiltroActivo();
+}
+
+function obtenerNombreMes(mesNum) 
+{
+    const opt = Array.from(filtroMes.options).find((o) => o.value === String(mesNum));
+    return opt ? opt.textContent : '';
+}
+
+function describirPeriodoActivo() 
+{
+    const mes = filtroMes.value;
+    const anio = filtroAnio.value;
+    if (mes && anio) return `${obtenerNombreMes(mes)} ${anio}`;
+    if (mes) return `${obtenerNombreMes(mes)} (todos los años)`;
+    if (anio) return `Año ${anio}`;
+    return '';
+}
+
+async function cargarAniosFiltro() 
+{
+    const anioActual = new Date().getFullYear();
+    const seleccionadoPrevio = filtroAnio.value;
+    let anios = [anioActual];
+
+    try 
+    {
+        const res = await fetch(`${API_PAGOS_URL}?anios=1`, { credentials: 'same-origin' });
+        if (await manejarRespuestaAuth(res)) return;
+        if (res.ok) 
+        {
+            const data = await res.json();
+            if (Array.isArray(data.anios)) 
+            {
+                anios = Array.from(new Set([anioActual, ...data.anios.map(Number)])).filter(Boolean);
+            }
+        }
+    } 
+    catch (err) 
+    {
+        // Si falla la consulta de años, mantener al menos el año actual
+    }
+
+    anios.sort((a, b) => b - a);
+    filtroAnio.innerHTML = '<option value="">Todos</option>';
+    anios.forEach((anio) => {
+        const opt = document.createElement('option');
+        opt.value = String(anio);
+        opt.textContent = String(anio);
+        if (String(anio) === seleccionadoPrevio) 
+        {
+            opt.selected = true;
+        }
+        filtroAnio.appendChild(opt);
+    });
+
+    actualizarControlesFiltro();
+}
+
+function aplicarCambioFiltro() 
+{
+    actualizarControlesFiltro();
+    cargarPagos();
+}
+
+function seleccionarMesActual() 
+{
+    const hoy = new Date();
+    const mes = String(hoy.getMonth() + 1);
+    const anio = String(hoy.getFullYear());
+
+    if (!Array.from(filtroAnio.options).some((opt) => opt.value === anio)) 
+    {
+        const opt = document.createElement('option');
+        opt.value = anio;
+        opt.textContent = anio;
+        filtroAnio.appendChild(opt);
+    }
+
+    filtroMes.value = mes;
+    filtroAnio.value = anio;
+    aplicarCambioFiltro();
+}
+
+function limpiarFiltros() 
+{
+    filtroMes.value = '';
+    filtroAnio.value = '';
+    aplicarCambioFiltro();
+}
+
 function actualizarResumenPagos(pagos) 
 {
+    const periodo = describirPeriodoActivo();
+    const prefijoPeriodo = periodo ? `[${periodo}] ` : '';
+
     if (!Array.isArray(pagos) || pagos.length === 0) 
     {
-        resumenPagos.textContent = '0 pagos registrados.';
+        resumenPagos.textContent = periodo
+            ? `${prefijoPeriodo}0 pagos registrados en este período.`
+            : '0 pagos registrados.';
         return;
     }
 
@@ -332,15 +444,20 @@ function actualizarResumenPagos(pagos)
         .map(([codigo, info]) => `${codigo}: ${info.simbolo} ${formatearMonto(info.total, 2)}`.trim())
         .join(' · ');
 
-    resumenPagos.textContent = `${pagos.length} ${pagos.length === 1 ? 'pago registrado' : 'pagos registrados'} · ${resumenMonedas}`;
+    resumenPagos.textContent = `${prefijoPeriodo}${pagos.length} ${pagos.length === 1 ? 'pago registrado' : 'pagos registrados'} · ${resumenMonedas}`;
 }
 
-// Cargar listado general
+// Cargar listado general (aplicando filtro por mes y año si está seleccionado)
 async function cargarPagos() 
 {
     try 
     {
-        const res = await fetch(API_PAGOS_URL, { credentials: 'same-origin' });
+        const params = new URLSearchParams();
+        if (filtroMes.value) params.set('mes', filtroMes.value);
+        if (filtroAnio.value) params.set('anio', filtroAnio.value);
+        const query = params.toString() ? `?${params.toString()}` : '';
+
+        const res = await fetch(`${API_PAGOS_URL}${query}`, { credentials: 'same-origin' });
         if (await manejarRespuestaAuth(res)) return;
         if (!res.ok) throw new Error('Error al cargar datos');
 
@@ -350,7 +467,10 @@ async function cargarPagos()
         if (!Array.isArray(data) || data.length === 0) 
         {
             actualizarResumenPagos([]);
-            tablaPagos.innerHTML = '<tr><td colspan="7" class="text-center">No hay registros activos.</td></tr>';
+            const msgVacio = hayFiltroActivo()
+                ? 'No hay pagos registrados para el período seleccionado.'
+                : 'No hay registros activos.';
+            tablaPagos.innerHTML = `<tr><td colspan="7" class="text-center">${msgVacio}</td></tr>`;
             return;
         }
 
@@ -600,6 +720,7 @@ async function guardarPago(e)
         }
 
         cerrarModal();
+        await cargarAniosFiltro();
         cargarPagos();
     } 
     catch (err) 
@@ -625,6 +746,7 @@ async function eliminarPago(id)
         const resultado = await res.json();
         if (!res.ok) throw new Error(resultado.error || 'No se pudo eliminar');
 
+        await cargarAniosFiltro();
         cargarPagos();
     } 
     catch (err) 
